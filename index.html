@@ -264,7 +264,7 @@ let activeDevice='rts';
 const cfg=()=>DEVICES[activeDevice];
 
 /* Constants for the General tab (same for every device) */
-const K={llzDdmPerM:0.145, llzUaPerDdm:150/15.5, gpDdmPerDeg:8.75/0.36, gpUaPerDdm:75/8.75, gpSector:0.24};
+const K={llzDdmPerM:0.145, llzUaPerDdm:150/15.5, gpDdmPerDeg:8.75/0.36, gpUaPerDdm:75/8.75, gpSector:0.24, gpAssigned:3};
 
 const LOGIN={user:'',pass:''};   // NOTE: visible to anyone who opens this file, not real security
 
@@ -496,29 +496,22 @@ function renderCat(){
 const LINKS={
  llz:{title:'Localizer converter',chip:'Localizer',scene:'llz',
   fields:[
-   {k:'dist',label:'Distance',unit:'m',signed:1,to:d=>K.llzDdmPerM*d,from:b=>b/K.llzDdmPerM,fmt:v=>fix(v,2)},
+   {k:'dist',label:'Distance',unit:'m',signed:1,wide:1,to:d=>K.llzDdmPerM*d,from:b=>b/K.llzDdmPerM,fmt:v=>fix(v,2)},
    {k:'ddm',label:'DDM',unit:'%',signed:1,to:d=>d,from:b=>b,fmt:v=>fix(v,2)},
-   {k:'cur',label:'Current',unit:'µA',signed:1,to:c=>c/K.llzUaPerDdm,from:b=>b*K.llzUaPerDdm,fmt:v=>fix(v,2)},
-   {k:'ang',label:'Angle',unit:'°',signed:1,to:(a,r)=>r.L===null?null:Math.abs(a)<90?K.llzDdmPerM*r.L*Math.tan(rad(a)):NaN,from:(b,r)=>r.L===null?null:deg(Math.atan(b/K.llzDdmPerM/r.L)),fmt:v=>fix(v,3)}],
-  refs:[{k:'L',label:'Runway length + LLZ setback (links the angle)',unit:'m',ph:'3000',wide:1,ok:v=>v>0,err:'Runway length must be more than 0.'}],
-  missing:'Enter runway length + setback to link the angle.',
+   {k:'cur',label:'Current',unit:'µA',signed:1,to:c=>c/K.llzUaPerDdm,from:b=>b*K.llzUaPerDdm,fmt:v=>fix(v,2)}],
+  refs:[],
   uA:b=>b*K.llzUaPerDdm,edge:15.5,
   say:b=>Math.abs(b)<.005?'On the centre line.':b>0?'150 Hz side: right of centre line, seen from the approach.':'90 Hz side: left of centre line, seen from the approach.',
-  formula:['DDM % = 0.145 × distance (m)','Current (µA) = (150 / 15.5) × DDM %','Angle = tan⁻¹(distance / (runway length + setback))','Positive is the 150 Hz side, negative is the 90 Hz side.']},
+  formula:['DDM % = 0.145 × distance (m)','Current (µA) = (150 / 15.5) × DDM %','Positive is the 150 Hz side, negative is the 90 Hz side.']},
  gp:{title:'Glide path converter',chip:'Glide path',scene:'gp',
   fields:[
-   {k:'ang',label:'Angle',unit:'°',to:(a,r)=>a>0&&a<90?K.gpDdmPerDeg*(r.aa-a):NaN,from:(b,r)=>r.aa-b/K.gpDdmPerDeg,fmt:v=>fix(v,3)},
+   {k:'ang',label:'Angle (assigned angle 3°)',unit:'°',wide:1,to:a=>a>0&&a<90?K.gpDdmPerDeg*(K.gpAssigned-a):NaN,from:b=>K.gpAssigned-b/K.gpDdmPerDeg,fmt:v=>fix(v,3)},
    {k:'ddm',label:'DDM',unit:'%',signed:1,to:d=>d,from:b=>b,fmt:v=>fix(v,2)},
-   {k:'cur',label:'Current',unit:'µA',signed:1,to:c=>c/K.gpUaPerDdm,from:b=>b*K.gpUaPerDdm,fmt:v=>fix(v,2)},
-   {k:'dist',label:'Distance (height)',unit:'m',signed:1,
-    to:(h,r)=>r.R===null?null:K.gpDdmPerDeg*(r.aa-deg(Math.atan(Math.tan(rad(r.aa))+h/r.R))),
-    from:(b,r)=>r.R===null?null:r.R*(Math.tan(rad(r.aa-b/K.gpDdmPerDeg))-Math.tan(rad(r.aa))),fmt:v=>fix(v,2)}],
-  refs:[{k:'aa',label:'Assigned angle',unit:'°',def:3,ok:v=>v>0&&v<90,err:'Assigned angle must be more than 0.',req:1},
-        {k:'R',label:'Distance from GP mast',unit:'m',ph:'300',ok:v=>v>0,err:'Distance from GP mast must be more than 0.'}],
-  missing:'Enter distance from GP mast to link the height above or below the path.',
+   {k:'cur',label:'Current',unit:'µA',signed:1,to:c=>c/K.gpUaPerDdm,from:b=>b*K.gpUaPerDdm,fmt:v=>fix(v,2)}],
+  refs:[],
   uA:b=>b*K.gpUaPerDdm,edge:17.5,
   say:b=>Math.abs(b)<.005?'On the glide path.':b>0?'150 Hz side: below the glide path.':'90 Hz side: above the glide path.',
-  formula:['DDM % = (8.75 / 0.36) × (assigned angle − angle)','Current (µA) = (75 / 8.75) × DDM %','Height = distance from GP mast × (tan(angle) − tan(assigned angle))','Positive DDM is below the path (150 Hz). Positive height is above it.']},
+  formula:['DDM % = (8.75 / 0.36) × (3° − angle)','Current (µA) = (75 / 8.75) × DDM %','Positive is below the path (150 Hz), negative is above it (90 Hz).']},
  power:{title:'Power',chip:'Power',
   fields:[
    {k:'dbm',label:'Power in dBm',unit:'dBm',signed:1,wide:1,to:v=>v,from:b=>b,fmt:v=>fix(v,2)},
