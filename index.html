@@ -1,1297 +1,405 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dusk">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>ILS Calibration Suite — AAI</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#211d42"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>ILS Calibration Suite - AAI</title>
+<!-- B612 was drawn for cockpit displays. Loaded without blocking, so the app still opens with no signal. -->
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
 <style>
-/* ═══════════════════════════════════════════
-   DESIGN TOKENS
-═══════════════════════════════════════════ */
-:root{
-  --bg:#060d1a;
-  --surface:#0b1628;
-  --card:#0f1e35;
-  --card2:#132240;
-  --border:#1a3055;
-  --border2:#234070;
-  --accent:#00d4ff;
-  --accent2:#0090cc;
-  --accent3:#005580;
-  --success:#00e5a0;
-  --warn:#ffb020;
-  --danger:#ff3d5a;
-  --purple:#a855f7;
-  --text:#c8dff0;
-  --text2:#7fa8cc;
-  --muted:#3d6080;
-  --mono:'Share Tech Mono',monospace;
-  --head:'Orbitron',sans-serif;
-  --body:'Exo 2',sans-serif;
-  --glow:0 0 20px rgba(0,212,255,.25);
-  --glow2:0 0 40px rgba(0,212,255,.12);
-  --r:8px;
-  --r2:12px;
-}
+/* ───────── THEMES: copy a block, rename it, add it to THEMES in the script ───────── */
+:root,[data-theme="dusk"]{
+  --base:#211d42;--b1:#6d4796;--b2:#b5593f;--b3:#2b5a9e;
+  --ink:#f6f2ff;--ink2:#c6bfe3;--accent:#ffb199;--on-accent:#34130a;
+  --glass:rgba(255,255,255,.09);--line:rgba(255,255,255,.17);--bar:rgba(38,32,74,.9);--sheet:#2d2856;
+  --well:rgba(14,10,36,.42);--sd:rgba(8,4,26,.55);--sl:rgba(255,255,255,.09);
+  --hz90:#ffd166;--hz150:#7cb8ff;--bad:#ff9d9d;color-scheme:dark}
+[data-theme="daylight"]{
+  --base:#dfe8f2;--b1:#a8cbf0;--b2:#ffe2ad;--b3:#c6d3fb;
+  --ink:#0f2138;--ink2:#40566f;--accent:#0f4fb3;--on-accent:#fff;
+  --glass:rgba(255,255,255,.62);--line:rgba(255,255,255,.95);--bar:rgba(240,246,252,.92);--sheet:#eef4fa;
+  --well:rgba(214,226,239,.75);--sd:rgba(72,100,134,.34);--sl:rgba(255,255,255,.95);
+  --hz90:#8f5b00;--hz150:#0f4fb3;--bad:#a81d2c;color-scheme:light}
+[data-theme="monsoon"]{
+  --base:#16313c;--b1:#2c7a84;--b2:#4c5f99;--b3:#1d6a57;
+  --ink:#ecfafb;--ink2:#a9cdd2;--accent:#86e6df;--on-accent:#06302f;
+  --glass:rgba(255,255,255,.08);--line:rgba(255,255,255,.15);--bar:rgba(20,48,58,.9);--sheet:#1e414d;
+  --well:rgba(4,20,26,.42);--sd:rgba(1,14,19,.55);--sl:rgba(255,255,255,.07);
+  --hz90:#ffd166;--hz150:#8cc4ff;--bad:#ffa3a3;color-scheme:dark}
+[data-theme="cockpit"]{
+  --base:#2a2724;--b1:#6b4a26;--b2:#46515a;--b3:#75391d;
+  --ink:#fff6e8;--ink2:#d2c3ab;--accent:#ffbe3d;--on-accent:#332000;
+  --glass:rgba(255,255,255,.07);--line:rgba(255,235,205,.15);--bar:rgba(44,40,36,.9);--sheet:#3a3530;
+  --well:rgba(12,10,8,.44);--sd:rgba(6,4,2,.55);--sl:rgba(255,240,215,.07);
+  --hz90:#ffd166;--hz150:#8fc1f5;--bad:#ffa08f;color-scheme:dark}
+[data-theme="radar"]{
+  --base:#103226;--b1:#22724f;--b2:#125a5e;--b3:#55742a;
+  --ink:#eafcf1;--ink2:#a6d1b8;--accent:#9af0b4;--on-accent:#07301a;
+  --glass:rgba(255,255,255,.07);--line:rgba(200,255,220,.15);--bar:rgba(16,48,37,.9);--sheet:#1a4535;
+  --well:rgba(2,20,13,.44);--sd:rgba(1,14,8,.55);--sl:rgba(220,255,235,.07);
+  --hz90:#ffd96b;--hz150:#8cc9ff;--bad:#ffaaa0;color-scheme:dark}
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{
-  font-family:var(--body);
-  background:var(--bg);
-  color:var(--text);
-  min-height:100vh;
-  overflow-x:hidden;
-}
+:root{--sans:'B612',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--mono:'B612 Mono',ui-monospace,Menlo,Consolas,monospace;
+  --top:calc(56px + env(safe-area-inset-top));--navh:calc(68px + env(safe-area-inset-bottom));--spring:cubic-bezier(.34,1.45,.5,1)}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;background:var(--base)}
+body{font:400 15px/1.5 var(--sans);color:var(--ink);min-height:100vh;min-height:100dvh;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg{display:block}
 
-/* animated grid bg */
-body::before{
-  content:'';position:fixed;inset:0;
-  background-image:
-    linear-gradient(rgba(0,212,255,.03) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(0,212,255,.03) 1px,transparent 1px);
-  background-size:40px 40px;
-  pointer-events:none;z-index:0;
-  animation:gridMove 60s linear infinite;
-}
-@keyframes gridMove{from{background-position:0 0}to{background-position:40px 40px}}
+/* Sky behind the glass: gradients, not blur filters, so budget phones stay smooth */
+.sky{position:fixed;inset:-25%;z-index:-1;pointer-events:none;
+  background:radial-gradient(38% 34% at 26% 26%,var(--b1),transparent 72%),radial-gradient(34% 30% at 78% 46%,var(--b2),transparent 72%),radial-gradient(44% 34% at 36% 80%,var(--b3),transparent 72%);
+  animation:drift 44s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(5%,-4%,0) rotate(7deg)}}
 
-/* corner scan line */
-body::after{
-  content:'';position:fixed;top:0;left:0;right:0;
-  height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);
-  z-index:100;animation:scanH 4s ease-in-out infinite;opacity:.6;
-}
-@keyframes scanH{0%,100%{transform:scaleX(0);opacity:0}50%{transform:scaleX(1);opacity:.6}}
+/* ───────── LOGIN ───────── */
+#login{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;max-width:440px;margin:auto;padding:env(safe-area-inset-top) 18px 24px}
+#login svg{width:100%;margin-bottom:-12px}
+.login-card{position:relative;padding:24px 20px;border-radius:26px;background:var(--bar);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 24px 50px var(--sd)}
+.login-card h1{font-size:23px;line-height:1.2}
+.login-card>p{color:var(--ink2);font-size:14px;margin:4px 0 18px}
+.login-card .field{margin-bottom:14px}
+.rwy{fill:var(--sd)}.lt{fill:#fff}.edge{fill:#ffe9b8}
+.rabbit{animation:rabbit 1.8s linear infinite}
+@keyframes rabbit{0%,14%{opacity:1}30%,100%{opacity:.25}}
+.beam90{fill:url(#g90)}.beam150{fill:url(#g150)}
+.s90{stop-color:var(--hz90)}.s150{stop-color:var(--hz150)}
 
-/* ── HEADER ── */
-header{
-  position:relative;z-index:50;
-  background:rgba(6,13,26,.95);
-  border-bottom:1px solid var(--border);
-  backdrop-filter:blur(16px);
-  padding:0 32px;
-  display:flex;align-items:center;justify-content:space-between;
-  height:60px;
-}
-.logo-wrap{display:flex;align-items:center;gap:14px}
-.logo-icon{
-  width:36px;height:36px;border-radius:6px;
-  background:linear-gradient(135deg,var(--accent2),var(--accent));
-  display:flex;align-items:center;justify-content:center;
-  font-size:18px;box-shadow:var(--glow);
-  animation:logoPulse 3s ease-in-out infinite;
-}
-@keyframes logoPulse{0%,100%{box-shadow:0 0 12px rgba(0,212,255,.3)}50%{box-shadow:0 0 28px rgba(0,212,255,.6)}}
-.logo-text strong{
-  font-family:var(--head);font-size:14px;font-weight:700;
-  letter-spacing:.14em;color:#fff;text-transform:uppercase;
-}
-.logo-text span{
-  display:block;font-size:9px;color:var(--text2);
-  letter-spacing:.18em;font-family:var(--mono);text-transform:uppercase;margin-top:1px;
-}
-.header-right{display:flex;align-items:center;gap:10px}
-.status-pill{
-  font-family:var(--mono);font-size:10px;
-  border:1px solid;border-radius:20px;padding:3px 10px;letter-spacing:.08em;
-}
-.status-pill.standby{color:var(--warn);border-color:var(--warn);animation:blink 1.5s step-end infinite}
-.status-pill.online{color:var(--success);border-color:var(--success);animation:pulsePill 2.5s ease-in-out infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
-@keyframes pulsePill{0%,100%{box-shadow:none}50%{box-shadow:0 0 10px rgba(0,229,160,.4)}}
+/* ───────── SHELL ───────── */
+header{position:sticky;top:0;z-index:20;height:var(--top);padding:env(safe-area-inset-top) 12px 0 16px;display:flex;align-items:center;gap:8px;background:var(--bar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+header strong{font-size:16px;margin-right:auto;white-space:nowrap}
+.hbtn{min-height:44px;min-width:44px;padding:0 13px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:700;background:var(--glass);border:1px solid var(--line);transition:transform .15s}
+.hbtn:active,.btn:active,.pm:active{transform:scale(.94)}
+.swatch{width:20px;height:20px;border-radius:50%;background:conic-gradient(var(--b1),var(--b2),var(--accent),var(--b3),var(--b1));border:2px solid var(--ink)}
+main{padding:0 12px calc(var(--navh) + 24px);max-width:1180px;margin:auto}
+nav{position:fixed;z-index:20;left:0;right:0;bottom:0;height:var(--navh);padding:6px 8px env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,1fr);background:var(--bar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+nav button{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--ink2);height:56px;transition:color .25s}
+nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-selected=true]{color:var(--on-accent);font-weight:700}
+.pill{position:absolute;top:6px;left:8px;width:calc((100% - 16px)/4);height:56px;padding:0 4px;transform:translateX(calc(var(--i,0)*100%));transition:transform .5s var(--spring)}
+.pill::before{content:'';display:block;height:100%;border-radius:18px;background:var(--accent);box-shadow:0 6px 18px var(--sd)}
 
-/* ── DEVICE BANNER ── */
-#deviceBanner{
-  position:relative;z-index:40;
-  background:var(--surface);
-  border-bottom:1px solid var(--border);
-  padding:10px 32px;
-  display:none;
-  align-items:center;
-  gap:16px;
-  flex-wrap:wrap;
-}
-#deviceBanner.show{display:flex}
-.banner-label{
-  font-family:var(--mono);font-size:10px;color:var(--text2);
-  letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;
-}
-.device-cards{display:flex;gap:8px;flex-wrap:wrap}
-.device-card{
-  display:flex;align-items:center;gap:8px;
-  padding:7px 14px;border-radius:var(--r);
-  border:1px solid var(--border2);
-  cursor:pointer;transition:all .25s;
-  background:var(--card);
-  position:relative;overflow:hidden;
-}
-.device-card::before{
-  content:'';position:absolute;inset:0;
-  background:linear-gradient(135deg,rgba(0,212,255,.06),transparent);
-  opacity:0;transition:opacity .25s;
-}
-.device-card:hover::before{opacity:1}
-.device-card:hover{border-color:var(--accent2);transform:translateY(-1px)}
-.device-card.active{
-  border-color:var(--accent);
-  background:rgba(0,212,255,.08);
-  box-shadow:0 0 16px rgba(0,212,255,.2);
-}
-.device-card.active::before{opacity:1}
-.device-card.coming-soon{opacity:.45;cursor:not-allowed}
-.device-card.coming-soon:hover{transform:none;border-color:var(--border2)}
-.dc-icon{font-size:18px}
-.dc-info{display:flex;flex-direction:column}
-.dc-name{
-  font-family:var(--head);font-size:11px;font-weight:700;
-  letter-spacing:.1em;color:#fff;text-transform:uppercase;
-}
-.dc-sub{font-size:9px;color:var(--text2);font-family:var(--mono);letter-spacing:.08em}
-.dc-badge{
-  position:absolute;top:3px;right:5px;
-  font-size:8px;font-family:var(--mono);
-  color:var(--warn);letter-spacing:.06em;
-}
-.active-indicator{
-  position:absolute;bottom:0;left:0;right:0;height:2px;
-  background:linear-gradient(90deg,transparent,var(--accent),transparent);
-}
+.tab.in{animation:slide .32s cubic-bezier(.2,.8,.3,1)}
+@keyframes slide{from{opacity:0;transform:translateX(calc(var(--dir,1)*34px))}}
+.chips{position:sticky;top:var(--top);z-index:10;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 12px;padding:10px 12px;background:var(--bar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:40px;padding:0 15px;border-radius:20px;font-size:14px;background:var(--glass);border:1px solid var(--line);color:var(--ink2);transition:background .25s,color .25s}
+.chips button.on{background:var(--ink);color:var(--base);font-weight:700}
+.grid{display:grid;gap:14px;align-items:start}
+.span{grid-column:1/-1}
 
-/* ── APP WRAPPER ── */
-.app{
-  position:relative;z-index:1;
-  max-width:1100px;margin:0 auto;
-  padding:28px 20px 80px;
-}
+/* ───────── GLASS CARD + SOFT INSET FIELDS ───────── */
+.card{scroll-margin-top:calc(var(--top) + 74px);min-width:0;padding:18px 16px;border-radius:24px;background:linear-gradient(150deg,var(--glass),transparent 140%),var(--glass);border:1px solid var(--line);box-shadow:0 12px 30px -12px var(--sd)}
+.card-h{display:flex;align-items:flex-start;gap:8px;margin-bottom:12px}
+.card-h h2{font-size:18px;line-height:1.3;flex:1;padding-top:5px;text-wrap:balance}
+.fx{flex:none;height:44px;margin:-4px -6px 0 0;padding:0 10px;font-size:13px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.field.wide{grid-column:1/-1}
+.field label{font-size:13.5px;line-height:1.35;color:var(--ink2);margin-bottom:6px}
+.box{display:flex;align-items:center;border-radius:15px;background:var(--well);box-shadow:inset 3px 3px 8px var(--sd),inset -2px -2px 6px var(--sl);transition:box-shadow .2s}
+.box:focus-within{box-shadow:inset 3px 3px 8px var(--sd),0 0 0 2.5px var(--accent)}
+.box input{flex:1;min-width:0;width:100%;height:50px;padding:0 4px 0 13px;font:400 17px var(--mono);color:var(--ink);background:none;border:0;outline:0}
+.box input::placeholder{color:var(--ink2);opacity:.62}
+.unit{flex:none;padding-right:12px;font-size:13px;color:var(--ink2)}
+.pm{flex:none;width:44px;height:44px;margin-right:3px;border-radius:12px;font-size:19px;color:var(--accent);background:var(--glass)}
+.pm + .x{display:none}
 
-/* ── LOGIN ── */
-#loginContainer{
-  max-width:420px;margin:70px auto 0;
-  animation:fadeUp .5s ease;
-}
-@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-.login-card{
-  background:var(--card);border:1px solid var(--border2);
-  border-radius:var(--r2);overflow:hidden;
-  box-shadow:0 0 60px rgba(0,212,255,.08),0 20px 60px rgba(0,0,0,.5);
-}
-.login-card::before{
-  content:'';display:block;height:3px;
-  background:linear-gradient(90deg,var(--accent2),var(--accent),var(--success));
-}
-.login-inner{padding:36px 36px 32px}
-.login-icon{font-size:40px;text-align:center;margin-bottom:16px}
-.login-title{
-  font-family:var(--head);font-size:18px;font-weight:700;
-  letter-spacing:.14em;color:#fff;text-align:center;
-  text-transform:uppercase;margin-bottom:4px;
-}
-.login-sub{text-align:center;font-size:12px;color:var(--text2);font-family:var(--mono);letter-spacing:.1em;margin-bottom:28px}
-.lfield{margin-bottom:16px}
-.lfield label{
-  display:block;font-size:10px;font-weight:600;
-  letter-spacing:.14em;text-transform:uppercase;
-  color:var(--text2);margin-bottom:6px;font-family:var(--mono);
-}
-.lfield input{
-  width:100%;padding:11px 14px;
-  background:var(--surface);border:1px solid var(--border2);
-  border-radius:var(--r);color:#fff;font-family:var(--mono);font-size:14px;
-  outline:none;transition:border-color .2s,box-shadow .2s;
-}
-.lfield input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.12)}
-.lfield input::placeholder{color:var(--muted)}
-.login-btn{
-  width:100%;padding:13px;margin-top:4px;
-  background:linear-gradient(135deg,var(--accent2),var(--accent));
-  color:#000;font-family:var(--head);font-size:13px;font-weight:700;
-  letter-spacing:.14em;text-transform:uppercase;border:none;
-  border-radius:var(--r);cursor:pointer;
-  transition:all .2s;box-shadow:0 4px 20px rgba(0,212,255,.35);
-}
-.login-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,212,255,.5)}
-#error-message{
-  color:var(--danger);font-size:12px;margin-top:10px;
-  text-align:center;min-height:18px;font-family:var(--mono);letter-spacing:.06em;
-}
+.outs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.out{padding:11px 13px;border-radius:16px;background:var(--glass);border:1px solid var(--line);min-width:0}
+.out.wide{grid-column:1/-1}
+.out span{display:block;font-size:13px;line-height:1.35;color:var(--ink2)}
+.out b{display:block;font:700 19px/1.35 var(--mono);overflow-wrap:anywhere}
+.out.wide b{font-size:23px}
+.msg{font-size:14px;margin-top:10px;color:var(--bad)}
+.msg:empty{display:none}.note{font-size:13.5px;color:var(--ink2);margin-top:10px}.note:empty{display:none}
 
-/* ── MAIN TABS ── */
-#ilsContainer{display:none}
-.tab-bar{
-  display:flex;gap:4px;flex-wrap:wrap;
-  background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--r2);padding:6px;
-  margin-bottom:24px;
-  box-shadow:0 4px 24px rgba(0,0,0,.4);
-}
-.tablinks{
-  flex:1;min-width:130px;padding:9px 12px;
-  background:transparent;border:1px solid transparent;
-  border-radius:var(--r);cursor:pointer;
-  font-family:var(--body);font-size:12px;font-weight:600;
-  letter-spacing:.07em;color:var(--text2);text-transform:uppercase;
-  transition:all .2s;
-}
-.tablinks:hover{color:var(--text);background:var(--card)}
-.tablinks.active{
-  background:rgba(0,212,255,.1);
-  color:var(--accent);border-color:var(--accent);
-  box-shadow:0 0 14px rgba(0,212,255,.2);
-}
-.tablinks .tab-badge{
-  display:inline-block;font-size:8px;font-family:var(--mono);
-  color:var(--warn);margin-left:4px;vertical-align:middle;
-}
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border-radius:16px;background:var(--well);box-shadow:inset 3px 3px 8px var(--sd),inset -2px -2px 6px var(--sl)}
+.seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n));border-radius:12px;background:var(--accent);transform:translateX(calc(var(--i,0)*100%));transition:transform .42s var(--spring)}
+.seg button{position:relative;min-height:44px;font-size:14px;color:var(--ink2);transition:color .2s}
+.seg button[aria-pressed=true]{color:var(--on-accent);font-weight:700}
+.fields+.seg{margin-top:12px}
 
-/* device lock overlay */
-.device-locked{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  min-height:320px;gap:14px;
-  border:1px dashed var(--border2);border-radius:var(--r2);
-  color:var(--muted);
-}
-.device-locked .lock-icon{font-size:48px;opacity:.3}
-.device-locked p{font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-align:center;line-height:1.6}
-.coming-soon-badge{
-  display:inline-block;padding:6px 16px;
-  border:1px solid var(--warn);border-radius:20px;
-  color:var(--warn);font-size:11px;font-family:var(--mono);letter-spacing:.1em;
-  margin-top:6px;
-}
+/* ───────── LINKED CONVERTERS ───────── */
+.scene{border-radius:18px;background:var(--well);box-shadow:inset 3px 3px 10px var(--sd),inset -2px -2px 6px var(--sl);margin-bottom:14px;overflow:hidden}
+.scene svg{width:100%;height:auto;max-height:290px}
+.w90{fill:var(--hz90);opacity:.3;transition:opacity .3s}.w150{fill:var(--hz150);opacity:.3;transition:opacity .3s}
+.side90 .w90,.side150 .w150{opacity:.62}
+.path{stroke:var(--ink);stroke-width:1.6;stroke-dasharray:7 5;fill:none}
+.gnd{stroke:var(--ink2);stroke-width:2;stroke-linecap:round}.strip{fill:var(--ink2);opacity:.45}
+.tickm{stroke:var(--ink2);stroke-width:1.4}
+.scene text{fill:var(--ink);font:400 12px var(--sans)}.scene .dim{fill:var(--ink2);font-size:11px}
+.scene .t90{fill:var(--hz90);font-weight:700}.scene .t150{fill:var(--hz150);font-weight:700}
+.mk{cursor:grab;touch-action:none;transition:transform .55s var(--spring);outline:0}
+.mk.drag{transition:none;cursor:grabbing}
+.mk .halo{fill:var(--accent);opacity:.24;transform-box:fill-box;transform-origin:center;transition:transform .2s}
+.mk.drag .halo,.mk:focus-visible .halo{transform:scale(1.35)}
+.mk .dot{fill:var(--accent);stroke:var(--base);stroke-width:2.5}.mk .hit{fill:transparent}
+.state{display:flex;align-items:center;gap:10px;margin-bottom:14px;min-height:46px}
+.state p{flex:1;font-size:14px;line-height:1.4}
+.btn{min-height:46px;padding:0 16px;border-radius:15px;font-weight:700;font-size:14px;background:var(--glass);border:1px solid var(--line);box-shadow:3px 3px 9px var(--sd),-1px -1px 5px var(--sl);transition:transform .15s}
+.btn.main{background:var(--accent);color:var(--on-accent);border-color:transparent;width:100%;min-height:52px;font-size:16px}
+.btn:disabled{opacity:.5}
+.link .field.src .box{box-shadow:inset 3px 3px 8px var(--sd),0 0 0 2.5px var(--accent)}
+.link .field.src label::after{content:' (entered)';color:var(--accent)}
+.refs{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 
-/* ── TAB CONTENT ── */
-.tabcontent{display:none;animation:fadeUp .3s ease}
-.tabcontent.active{display:block}
+/* ───────── ANTENNA MAST ───────── */
+.mast{display:grid;grid-template-columns:86px 1fr;gap:12px;margin-top:14px}
+.mast svg{width:100%;height:100%;min-height:210px;border-radius:16px;background:var(--well)}
+.mast .el{transition:transform .7s var(--spring)}
+.mast .el rect{fill:var(--accent)}.mast .gh{fill:none;stroke:var(--ink2);stroke-dasharray:3 3}
+.ants{display:grid;gap:8px}
+.dir{font:700 14px var(--sans);color:var(--accent)}
 
-/* ── SECTION CARD ── */
-.sec-card{
-  background:var(--card);border:1px solid var(--border);
-  border-radius:var(--r2);margin-bottom:20px;overflow:hidden;
-  box-shadow:0 4px 24px rgba(0,0,0,.35);
-  transition:box-shadow .3s;
-}
-.sec-card:hover{box-shadow:0 4px 32px rgba(0,212,255,.08)}
-.sec-card-header{
-  background:linear-gradient(135deg,var(--card2),rgba(19,34,64,.5));
-  padding:14px 20px;
-  display:flex;align-items:center;gap:12px;
-  border-bottom:1px solid var(--border);
-}
-.sec-tag{
-  font-size:9px;font-family:var(--mono);color:var(--accent);
-  border:1px solid var(--accent3);border-radius:20px;
-  padding:2px 8px;letter-spacing:.1em;background:rgba(0,212,255,.06);
-  white-space:nowrap;
-}
-.sec-tag.device-tag{
-  color:var(--success);border-color:rgba(0,229,160,.3);
-  background:rgba(0,229,160,.06);font-size:9px;
-}
-.sec-card-header h3{
-  font-family:var(--head);font-size:13px;font-weight:700;
-  color:#fff;letter-spacing:.12em;text-transform:uppercase;
-}
-.sec-card-body{padding:22px 24px}
+/* ───────── LIMITS ───────── */
+.lim{display:grid;gap:10px;margin-top:14px}
+.lim div{padding:13px 15px;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
+.lim h3{font-size:14px;font-weight:400;color:var(--ink2)}
+.lim .v{font-size:16.5px;font-weight:700;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+.lim .a,.lim .r{font-size:14px;margin-top:5px}.lim .a{color:var(--accent);font-weight:700}.lim .r{color:var(--ink2)}
+.ctl{display:grid;gap:10px}
+.sticky{position:sticky;top:var(--top);z-index:10;margin:0 -12px;padding:12px;background:var(--bar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
 
-.subsec{margin-bottom:22px;padding-bottom:22px;border-bottom:1px solid var(--border)}
-.subsec:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
-.subsec-title{
-  font-family:var(--mono);font-size:10px;font-weight:700;
-  letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
-  margin-bottom:14px;display:flex;align-items:center;gap:8px;
-}
-.subsec-title::before{
-  content:'';width:3px;height:14px;background:var(--accent);
-  border-radius:2px;display:inline-block;flex-shrink:0;
-}
+.acts{display:flex;gap:10px;margin-top:18px}.acts .btn{flex:1}
+.credit{text-align:center;font-size:13px;color:var(--ink2);margin-top:22px}
 
-/* ── FORM ── */
-.field{margin-bottom:14px}
-.field label{
-  display:block;font-size:10px;font-weight:600;
-  letter-spacing:.12em;text-transform:uppercase;
-  color:var(--text2);margin-bottom:6px;font-family:var(--mono);
-}
-.field input,.field select,
-input[type="number"],input[type="text"],select{
-  width:100%;padding:10px 13px;
-  background:var(--surface);border:1px solid var(--border2);
-  border-radius:var(--r);color:var(--text);
-  font-family:var(--mono);font-size:14px;outline:none;
-  transition:border-color .2s,box-shadow .2s;
-  -webkit-appearance:none;
-}
-input:focus,select:focus{
-  border-color:var(--accent);
-  box-shadow:0 0 0 3px rgba(0,212,255,.1);
-}
-input::placeholder{color:var(--muted)}
-select{
-  cursor:pointer;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='M0 0l5 7 5-7z' fill='%233d6080'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;
-}
-.f2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+/* ───────── BOTTOM SHEET ───────── */
+dialog{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;max-height:82vh;overflow:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom));border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;background:var(--sheet);color:var(--ink)}
+dialog[open]{animation:up .42s cubic-bezier(.2,1.1,.3,1)}
+@keyframes up{from{transform:translateY(100%)}}
+dialog::backdrop{background:rgba(5,6,16,.55)}
+dialog h2{font-size:19px;margin-bottom:12px}
+dialog .fm{font:400 15px/1.6 var(--mono);padding:12px 14px;border-radius:14px;background:var(--well);margin-bottom:8px;overflow-wrap:anywhere}
+.opts{display:grid;gap:9px;margin-bottom:14px}
+.opt{display:flex;align-items:center;gap:13px;width:100%;min-height:60px;padding:9px 14px;text-align:left;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
+.opt[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--accent)}
+.opt:disabled{opacity:.62;cursor:default}
+.opt small{display:block;font-size:13px;color:var(--ink2)}
+.opt .sw{width:40px;height:40px;border-radius:13px;flex:none;background:radial-gradient(circle at 25% 25%,var(--b1),transparent 65%),radial-gradient(circle at 80% 70%,var(--b2),transparent 65%),var(--base);display:grid;place-items:center;border:1px solid var(--line)}
+.opt .sw::after{content:'';width:15px;height:15px;border-radius:50%;background:var(--accent)}
 
-/* ── BUTTONS ── */
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  background:linear-gradient(135deg,var(--accent2),var(--accent));
-  color:#000;font-family:var(--body);font-size:12px;font-weight:700;
-  letter-spacing:.08em;text-transform:uppercase;
-  border:none;border-radius:var(--r);padding:10px 20px;
-  cursor:pointer;transition:all .2s;
-  box-shadow:0 3px 14px rgba(0,212,255,.25);white-space:nowrap;
-}
-.btn:hover{transform:translateY(-2px);box-shadow:0 6px 22px rgba(0,212,255,.4)}
-.btn:active{transform:translateY(0)}
-.btn-full{width:100%;margin-top:6px}
-.btn-success{
-  background:linear-gradient(135deg,#0b8060,var(--success));
-  box-shadow:0 3px 14px rgba(0,229,160,.2);color:#000;
-}
-.btn-neutral{
-  background:transparent;color:var(--text2);
-  border:1px solid var(--border2);box-shadow:none;
-}
-.btn-neutral:hover{background:var(--card2);color:var(--text);box-shadow:none}
+/* Theme change opens out from the point you tapped */
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:reveal .6s cubic-bezier(.3,.7,.2,1);mix-blend-mode:normal}
+@keyframes reveal{from{clip-path:circle(0 at var(--vx,50%) var(--vy,100%))}to{clip-path:circle(150vmax at var(--vx,50%) var(--vy,100%))}}
 
-/* ── RESULT BOXES ── */
-.rbox{
-  margin-top:10px;padding:11px 15px;
-  background:var(--surface);border:1px solid var(--border);
-  border-left:2px solid var(--accent);border-radius:var(--r);
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-  font-family:var(--mono);min-height:42px;
+@media(max-width:339px){.fields{grid-template-columns:1fr}}
+@media(min-width:700px){.grid{grid-template-columns:1fr 1fr}.lim{grid-template-columns:1fr 1fr}.ctl{grid-template-columns:1fr 1fr}.scene svg{max-height:250px}}
+@media(min-width:900px){
+  main{padding:0 24px 40px 128px}
+  .chips,.sticky{margin:0 -12px}
+  nav{top:var(--top);right:auto;bottom:0;width:104px;height:auto;grid-template-columns:1fr;grid-auto-rows:72px;align-content:start;padding:12px 8px;border:0;border-right:1px solid var(--line)}
+  nav button{height:72px}
+  .pill{top:12px;width:calc(100% - 16px);height:72px;padding:0;transform:translateY(calc(var(--i,0)*100%))}
+  dialog{inset:0;margin:auto;height:fit-content;border-radius:28px;border-bottom:1px solid var(--line)}
 }
-.rbox .rl{font-size:10px;color:var(--text2);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
-.rbox .rv{color:var(--accent);font-weight:700;font-size:15px}
-.rbox.rs{border-left-color:var(--success)}.rbox.rs .rv{color:var(--success)}
-.rbox.rw{border-left-color:var(--warn)}.rbox.rw .rv{color:var(--warn)}
-.rbox.rd{border-left-color:var(--danger)}.rbox.rd .rv{color:var(--danger)}
-.rbox.rp{border-left-color:var(--purple)}.rbox.rp .rv{color:var(--purple)}
-
-/* info button */
-.ibtn{
-  display:inline-flex;align-items:center;justify-content:center;
-  width:18px;height:18px;border-radius:50%;
-  background:rgba(0,229,160,.15);color:var(--success);
-  font-size:11px;font-weight:700;cursor:pointer;
-  margin-left:6px;vertical-align:middle;
-  border:1px solid rgba(0,229,160,.25);transition:all .15s;
-}
-.ibtn:hover{background:rgba(0,229,160,.3);transform:scale(1.1)}
-
-/* ── POPUP MODAL ── */
-.popup-modal{
-  display:none;position:fixed;z-index:2000;inset:0;
-  background:rgba(0,0,0,.85);backdrop-filter:blur(8px);
-  align-items:center;justify-content:center;
-}
-.popup-modal.open{display:flex}
-.popup-content{
-  background:var(--card);border:1px solid var(--border2);
-  border-radius:var(--r2);padding:28px 32px;
-  max-width:520px;width:90%;
-  box-shadow:0 0 60px rgba(0,212,255,.15),0 20px 60px rgba(0,0,0,.6);
-  position:relative;animation:fadeUp .25s ease;
-}
-.popup-content::before{
-  content:'';display:block;height:2px;margin:-28px -32px 20px;
-  background:linear-gradient(90deg,var(--accent2),var(--accent),var(--success));
-}
-.popup-content h5{
-  font-family:var(--head);font-size:13px;font-weight:700;
-  color:var(--accent);letter-spacing:.12em;text-transform:uppercase;
-  margin-bottom:14px;
-}
-.popup-content p{
-  font-family:var(--mono);font-size:13px;color:var(--text);
-  line-height:1.8;margin-bottom:6px;
-}
-.popup-close{
-  position:absolute;top:12px;right:14px;
-  background:none;border:none;color:var(--text2);
-  font-size:20px;cursor:pointer;padding:0;line-height:1;
-}
-.popup-close:hover{color:var(--danger)}
-
-/* ── TABLES ── */
-.twrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--border)}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th{
-  background:rgba(0,212,255,.08);color:var(--accent);
-  padding:10px 12px;font-family:var(--mono);font-size:10px;
-  font-weight:700;letter-spacing:.12em;text-transform:uppercase;
-  text-align:left;border-bottom:1px solid var(--border2);white-space:nowrap;
-}
-td{
-  padding:9px 12px;border-bottom:1px solid rgba(26,48,85,.5);
-  color:var(--text);font-size:12px;line-height:1.5;vertical-align:top;
-}
-tr:last-child td{border-bottom:none}
-tr:hover td{background:rgba(0,212,255,.03)}
-#resultTable th{background:rgba(0,229,160,.08);color:var(--success)}
-.arrow-down{color:var(--danger);font-size:18px;font-weight:700}
-.arrow-up{color:var(--success);font-size:18px;font-weight:700}
-
-/* ── CAT ROW ── */
-.cat-row{
-  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
-  margin-bottom:14px;padding:10px 14px;
-  background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--r);
-}
-.cat-row label{
-  font-size:10px;font-weight:600;letter-spacing:.1em;
-  text-transform:uppercase;color:var(--text2);white-space:nowrap;
-  font-family:var(--mono);
-}
-.cat-row select{width:auto;min-width:120px;padding:7px 10px;font-size:13px}
-
-/* ── RADIO ── */
-.radio-row{display:flex;gap:20px;flex-wrap:wrap;margin:12px 0}
-.radio-item{display:flex;align-items:center;gap:8px;cursor:pointer}
-.radio-item label{
-  font-size:13px;font-weight:500;color:var(--text);
-  cursor:pointer;margin:0;letter-spacing:normal;text-transform:none;
-}
-input[type="radio"]{
-  width:auto;cursor:pointer;accent-color:var(--accent);
-}
-
-/* ── ACTION ROW ── */
-.action-row{
-  display:flex;gap:10px;justify-content:flex-end;
-  margin-top:22px;padding-top:18px;border-top:1px solid var(--border);
-}
-
-/* ── FOOTER ── */
-footer{
-  position:fixed;bottom:14px;right:18px;z-index:100;
-  font-family:var(--mono);font-size:10px;color:var(--text2);
-  background:rgba(11,22,40,.9);border:1px solid var(--border);
-  border-radius:20px;padding:5px 13px;
-  backdrop-filter:blur(8px);
-}
-
-/* ── RESPONSIVE ── */
-@media(max-width:660px){
-  header{padding:0 14px}
-  #deviceBanner{padding:10px 14px}
-  .app{padding:16px 12px 80px}
-  .f2,.f3{grid-template-columns:1fr}
-  .sec-card-body{padding:16px 14px}
-  th,td{font-size:11px;padding:7px 8px}
-  .tablinks{min-width:100px;font-size:11px;padding:8px 8px}
-  .device-card{padding:6px 10px}
-  .dc-name{font-size:10px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-new(root){animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{
+  :root{--base:#fff!important;--ink:#000!important;--ink2:#333!important;--glass:#fff!important;--well:#fff!important;--line:#999!important;--accent:#000!important;--on-accent:#fff!important;--sd:transparent!important;--sl:transparent!important;--hz90:#8f5b00!important;--hz150:#0f4fb3!important}
+  .sky,nav,header .hbtn,.chips,.acts,.fx,.pm,.state .btn{display:none!important}
+  header,.sticky{position:static;background:none}main{padding:0}.card,.lim div{break-inside:avoid}.box{border:1px solid #999}
+  .seg i{display:none}.seg button{color:#999}.seg button[aria-pressed=true]{color:#000;text-decoration:underline}
 }
 </style>
 </head>
 <body>
+<div class="sky"></div>
 
-<!-- ══ HEADER ══ -->
-<header>
-  <div class="logo-wrap">
-    <div class="logo-icon">🛬</div>
-    <div class="logo-text">
-      <strong>ILS Calibration Tool</strong>
-      <span>RCDU · AAI · Multi-Device Platform</span>
-    </div>
-  </div>
-  <div class="header-right">
-    <div class="status-pill standby" id="statusPill">● STANDBY</div>
-  </div>
-</header>
-
-<!-- ══ DEVICE BANNER ══ -->
-<div id="deviceBanner">
-  <span class="banner-label">Active Device:</span>
-  <div class="device-cards" id="deviceCards">
-
-    <div class="device-card active" id="dc-rts" onclick="selectDevice('rts')">
-      <div class="dc-icon">📡</div>
-      <div class="dc-info">
-        <span class="dc-name">RTS</span>
-        <span class="dc-sub">ILS · Current</span>
-      </div>
-      <div class="active-indicator" id="di-rts"></div>
-    </div>
-
-    <div class="device-card coming-soon" id="dc-nm7000" onclick="selectDevice('nm7000')">
-      <div class="dc-icon">🔧</div>
-      <div class="dc-info">
-        <span class="dc-name">NM 7000</span>
-        <span class="dc-sub">ILS · NORMARC</span>
-      </div>
-      <span class="dc-badge">SOON</span>
-    </div>
-
-    <div class="device-card coming-soon" id="dc-shf" onclick="selectDevice('shf')">
-      <div class="dc-icon">⚙️</div>
-      <div class="dc-info">
-        <span class="dc-name">Mopiens</span>
-        <span class="dc-sub">ILS · Mopiens</span>
-      </div>
-      <span class="dc-badge">SOON</span>
-    </div>
-
-    <div class="device-card coming-soon" id="dc-nm7001" onclick="selectDevice('nm7001')">
-      <div class="dc-icon">🛰️</div>
-      <div class="dc-info">
-        <span class="dc-name">Thales</span>
-        <span class="dc-sub">ILS · Thales</span>
-      </div>
-      <span class="dc-badge">SOON</span>
-    </div>
-
-  </div>
+<!-- LOGIN -->
+<div id="login">
+  <svg viewBox="0 0 360 250" aria-hidden="true" id="approach"></svg>
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <h1>ILS Calibration Suite</h1>
+    <p>RCDU, Airports Authority of India</p>
+    <div class="field"><label for="username">Username</label><div class="box"><input type="text" id="username" autocapitalize="none" autocorrect="off" spellcheck="false"/></div></div>
+    <div class="field"><label for="password">Password</label><div class="box"><input type="password" id="password"/></div></div>
+    <button class="btn main">Log in</button>
+    <p class="msg" id="loginMsg" role="alert"></p>
+  </form>
 </div>
 
-<!-- ══ APP ══ -->
-<div class="app">
-
-<!-- ────────── LOGIN ────────── -->
-<div id="loginContainer">
-  <div class="login-card">
-    <div class="login-inner">
-      <div class="login-icon">🔐</div>
-      <div class="login-title">Secure Access</div>
-      <div class="login-sub">ILS Calibration Suite · AAI · RCDU</div>
-      <div class="lfield">
-        <label>Username</label>
-        <input type="text" id="username" placeholder="Enter username"/>
-      </div>
-      <div class="lfield">
-        <label>Password</label>
-        <input type="password" id="password" placeholder="Enter password"/>
-      </div>
-      <button class="login-btn" onclick="validateLogin()">▶ Login</button>
-      <p id="error-message"></p>
-    </div>
-  </div>
+<!-- APP -->
+<div id="app" hidden>
+  <header>
+    <strong>ILS Calibration</strong>
+    <button class="hbtn" id="devBtn" aria-label="Choose equipment"><span id="devName">RTS</span><svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg></button>
+    <button class="hbtn" id="themeBtn" aria-label="Change colour theme"><span class="swatch"></span></button>
+  </header>
+  <main>
+    <section class="tab" id="llz" hidden></section>
+    <section class="tab" id="gp" hidden></section>
+    <section class="tab" id="general" hidden></section>
+    <section class="tab" id="limits" hidden></section>
+    <p class="credit">By Ayush Kaushik, MGR (CNS), AAI</p>
+  </main>
+  <nav id="nav" role="tablist" aria-label="Sections">
+    <span class="pill"></span>
+    <button role="tab" data-tab="llz"><svg viewBox="0 0 24 24"><path d="M12 3L4 21M12 3l8 18M12 9v2M12 14v2M12 19v2"/></svg>Localizer</button>
+    <button role="tab" data-tab="gp"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V8M5 20L21 7M3 8h4M3 12h4"/></svg>Glide path</button>
+    <button role="tab" data-tab="general"><svg viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>General</button>
+    <button role="tab" data-tab="limits"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Limits</button>
+  </nav>
 </div>
-
-<!-- ────────── MAIN APP ────────── -->
-<div id="ilsContainer">
-
-  <div class="tab-bar">
-    <button class="tablinks" onclick="openTab('llz')">
-      📡 Localizer <span class="tab-badge" id="llz-device-badge"></span>
-    </button>
-    <button class="tablinks" onclick="openTab('gp')">
-      📐 Glide Path <span class="tab-badge" id="gp-device-badge"></span>
-    </button>
-    <button class="tablinks" onclick="openTab('general')">🔢 General Calculations</button>
-    <button class="tablinks" onclick="openTab('limits')">📋 ICAO Limits</button>
-  </div>
-
-  <!-- ══════════════════════════════
-       TAB: LLZ CALIBRATION
-  ══════════════════════════════ -->
-  <div id="llz" class="tabcontent">
-    <div id="llz-rts-content">
-
-      <!-- Course Width -->
-      <div class="sec-card">
-        <div class="sec-card-header">
-          <span class="sec-tag">LLZ</span>
-          <span class="sec-tag device-tag" id="llz-device-label">RTS</span>
-          <h3>Course Width Adjustments</h3>
-        </div>
-        <div class="sec-card-body">
-
-          <div class="subsec">
-            <div class="subsec-title">Course Width from Runway Length</div>
-            <div class="field">
-              <label>Runway Length + LLZ Setback (m)</label>
-              <input type="number" id="runwayLengthLLZ" placeholder="e.g. 3000"/>
-            </div>
-            <button class="btn btn-full" onclick="calculateCourseWidthLLZ()">Calculate Course Width</button>
-            <div class="rbox" style="margin-top:10px">
-              <span class="rl">Course Width:</span><span class="rv" id="outputCourseWidthLLZ">—</span>
-            </div>
-            <span class="ibtn" onclick="showPopup('formulaCourseWidth')">i</span>
-          </div>
-
-          <div class="subsec">
-            <div class="subsec-title">SBO Required Calculation</div>
-            <div class="f2">
-              <div class="field"><label>SBO Present (dBm)</label><input type="number" id="sboPresentLLZ" placeholder="dBm"/></div>
-              <div class="field"><label>Multiplier Factor</label><input type="number" id="mulFactorLLZ" placeholder="e.g. 20"/></div>
-            </div>
-            <div class="f2">
-              <div class="field"><label>Course Width Measured (°)</label><input type="number" id="widthMeasureLLZ" placeholder="°"/></div>
-              <div class="field"><label>Course Width Required (°)</label><input type="number" id="widthRequiredLLZ" placeholder="°"/></div>
-            </div>
-            <button class="btn btn-full" onclick="calculateSBORequiredLLZ()">Calculate SBO Required</button>
-            <div class="rbox" style="margin-top:10px">
-              <span class="rl">SBO Required:</span><span class="rv" id="outputSBORequiredLLZ">—</span>
-            </div>
-            <span class="ibtn" onclick="showPopup('formulaSBORequired')">i</span>
-          </div>
-
-          <div class="subsec">
-            <div class="subsec-title">Commissioned Course Width Limit</div>
-            <div class="f2">
-              <div class="field"><label>Commissioned Width (°)</label><input type="number" id="inputX" placeholder="°"/></div>
-              <div class="field"><label>Percentage Variability (%)</label><input type="number" id="inputY" placeholder="%"/></div>
-            </div>
-            <button class="btn btn-full" onclick="calculateValues()">Calculate Commissioned Limit</button>
-            <div class="rbox rs" style="margin-top:10px">
-              <span class="rl">Width Limit:</span><span class="rv" id="outputResult1">—</span>
-            </div>
-          </div>
-
-          <div class="subsec">
-            <div class="subsec-title">Assigned Course Width Limit</div>
-            <div class="f2">
-              <div class="field"><label>Assigned Width (°)</label><input type="number" id="inputP" placeholder="°"/></div>
-              <div class="field"><label>Percentage Variability (%)</label><input type="number" id="inputQ" placeholder="%"/></div>
-            </div>
-            <button class="btn btn-full" onclick="calculateValuesA()">Calculate Assigned Limit</button>
-            <div class="rbox rs" style="margin-top:10px">
-              <span class="rl">Assigned Limit:</span><span class="rv" id="outputValue1">—</span>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- LLZ Alarms -->
-      <div class="sec-card">
-        <div class="sec-card-header">
-          <span class="sec-tag">ALARM</span>
-          <span class="sec-tag device-tag" id="llz-alarm-label">RTS</span>
-          <h3>LLZ Alarm Settings</h3>
-        </div>
-        <div class="sec-card-body">
-
-          <div class="subsec">
-            <div class="subsec-title">Course Width Alarm — Narrow / Wide</div>
-            <div class="field"><label>SBO Power (dBm)</label><input type="number" id="sbo" placeholder="Present SBO dBm"/></div>
-            <div class="f2">
-              <div>
-                <div class="field"><label>Narrow Alarm %</label><input type="number" id="alarmPercentageLLZN" placeholder="%"/></div>
-                <button class="btn btn-full" style="font-size:11px" onclick="calculateAlarmLLZN()">Calculate Narrow</button>
-                <div class="rbox rw" style="margin-top:8px">
-                  <span class="rl">Narrow SBO:</span><span class="rv" id="outputNarrowValue">—</span>
-                </div>
-                <span class="ibtn" onclick="showPopup('formulaSBONarrow')">i</span>
-              </div>
-              <div>
-                <div class="field"><label>Wide Alarm %</label><input type="number" id="alarmPercentageLLZW" placeholder="%"/></div>
-                <button class="btn btn-full" style="font-size:11px" onclick="calculateAlarmLLZW()">Calculate Wide</button>
-                <div class="rbox rw" style="margin-top:8px">
-                  <span class="rl">Wide SBO:</span><span class="rv" id="outputWideValue">—</span>
-                </div>
-                <span class="ibtn" onclick="showPopup('formulaSBOWide')">i</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="subsec">
-            <div class="subsec-title">Position Alarm</div>
-            <div class="cat-row">
-              <label>Category:</label>
-              <select id="categorySelect" onchange="filterCategory()">
-                <option value="cat1">CAT-I</option>
-                <option value="cat2">CAT-II</option>
-                <option value="cat3">CAT-III</option>
-              </select>
-            </div>
-            <div class="twrap">
-              <table><thead><tr><th>Limits</th><th>Category</th><th>ICAO</th><th>Alarm</th><th>AAI</th></tr></thead>
-              <tbody id="limitsTableBody"></tbody></table>
-            </div>
-          </div>
-
-          <div class="subsec">
-            <div class="subsec-title">Clearance Current Alarm</div>
-            <div class="f2">
-              <div class="field"><label>Present Clearance Power (dBm)</label><input type="number" id="presentClearancePowerDBM" placeholder="dBm"/></div>
-              <div class="field"><label>Min Clearance Current (MKA)</label><input type="number" id="minClearanceCurrentMKA" placeholder="MKA"/></div>
-            </div>
-            <button class="btn btn-full" onclick="calculateClearanceCurrent()">Calculate Clearance Current for Alarm</button>
-            <div class="rbox rs" style="margin-top:10px">
-              <span class="rl">Clearance Current for Alarm:</span><span class="rv" id="outputClearanceValue">—</span>
-            </div>
-            <span class="ibtn" onclick="showPopup('formulaclearancecurrentoutput')">i</span>
-          </div>
-
-        </div>
-      </div>
-
-      <div class="action-row">
-        <button class="btn btn-neutral" onclick="resetValues()">↺ Reset All</button>
-        <button class="btn btn-success" onclick="printPage()">🖨 Print</button>
-      </div>
-
-    </div><!-- /llz-rts-content -->
-
-    <!-- Coming Soon overlay for other devices -->
-    <div id="llz-coming-soon" style="display:none">
-      <div class="device-locked">
-        <div class="lock-icon">🔧</div>
-        <p>LLZ Calibration for<br><strong id="llz-cs-name" style="color:var(--accent)">—</strong><br>is not yet available.</p>
-        <span class="coming-soon-badge">COMING SOON</span>
-        <p style="margin-top:10px;font-size:11px;color:var(--muted)">General Calculations & ICAO Limits tabs are device-independent and fully available.</p>
-      </div>
-    </div>
-  </div><!-- /llz tab -->
-
-  <!-- ══════════════════════════════
-       TAB: GP CALIBRATION
-  ══════════════════════════════ -->
-  <div id="gp" class="tabcontent">
-    <div id="gp-rts-content">
-
-      <!-- Antenna Height -->
-      <div class="sec-card">
-        <div class="sec-card-header">
-          <span class="sec-tag">GP</span>
-          <span class="sec-tag device-tag" id="gp-device-label">RTS</span>
-          <h3>Antenna Height Calculator</h3>
-        </div>
-        <div class="sec-card-body">
-          <div class="f2">
-            <div class="field"><label>Assigned Angle (default 3°)</label><input type="number" id="angleAssign" value="3" step="0.01" placeholder="3"/></div>
-            <div class="field"><label>Found Angle (°)</label><input type="number" id="angleFound" step="0.01" placeholder="e.g. 2.98"/></div>
-          </div>
-          <div class="radio-row">
-            <div class="radio-item">
-              <input type="radio" name="courseType" id="symmetric" value="symmetric" checked/>
-              <label for="symmetric">Symmetric Course Width</label>
-            </div>
-            <div class="radio-item">
-              <input type="radio" name="courseType" id="asymmetric" value="asymmetric"/>
-              <label for="asymmetric">Asymmetric Course Width</label>
-            </div>
-          </div>
-          <button class="btn btn-full" onclick="calculate()">Calculate Antenna Heights</button>
-          <div class="twrap" style="margin-top:14px">
-            <table id="resultTable">
-              <thead><tr><th>Antenna</th><th>Height (cm)</th><th>Slots</th></tr></thead>
-              <tbody>
-                <tr><td>Upper Antenna (A3)</td><td id="a3-height">—</td><td id="a3-slot">—</td></tr>
-                <tr><td>Middle Antenna (A2)</td><td id="a2-height">—</td><td id="a2-slot">—</td></tr>
-                <tr><td>Lower Antenna (A1)</td><td id="a1-height">—</td><td id="a1-slot">—</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- GP Course Width -->
-      <div class="sec-card">
-        <div class="sec-card-header">
-          <span class="sec-tag">GP</span>
-          <span class="sec-tag device-tag" id="gp-cw-label">RTS</span>
-          <h3>Course Width Adjustments</h3>
-        </div>
-        <div class="sec-card-body">
-          <div class="f3">
-            <div class="field"><label>Middle Antenna DDM (with sign)</label><input type="number" id="middleAntennaDDM" placeholder="e.g. −0.8"/></div>
-            <div class="field"><label>Width Measured</label><input type="number" id="widthMeasureGP" placeholder="measured"/></div>
-            <div class="field"><label>Width Required</label><input type="number" id="widthRequiredGP" placeholder="required"/></div>
-          </div>
-          <button class="btn btn-full" onclick="calculateDDMsGP()">Calculate DDMs for Antennas</button>
-          <div class="f2" style="margin-top:12px">
-            <div class="rbox"><span class="rl">Lower A1 DDM:</span><span class="rv" id="outputLowerDDM">—</span></div>
-            <div class="rbox"><span class="rl">Middle A2 DDM:</span><span class="rv" id="outputMiddleDDM">—</span></div>
-            <div class="rbox"><span class="rl">Upper A3 — 90 Hz:</span><span class="rv" id="outputUpperDDM90">—</span></div>
-            <div class="rbox"><span class="rl">Upper A3 — 150 Hz:</span><span class="rv" id="outputUpperDDM150">—</span></div>
-          </div>
-          <span class="ibtn" onclick="showPopup('formulaMiddleAntenna')">i</span>
-        </div>
-      </div>
-
-      <!-- GP Alarms -->
-      <div class="sec-card">
-        <div class="sec-card-header">
-          <span class="sec-tag">ALARM</span>
-          <span class="sec-tag device-tag" id="gp-alarm-label">RTS</span>
-          <h3>GP Alarm Settings</h3>
-        </div>
-        <div class="sec-card-body">
-
-          <div class="subsec">
-            <div class="subsec-title">Course Width Alarm</div>
-            <div class="f2">
-              <div class="field"><label>Middle Antenna DDM (with sign)</label><input type="number" id="ddm" placeholder="e.g. −0.8"/></div>
-              <div class="field"><label>Alarm Percentage (%)</label><input type="number" id="alarmPercentageGP" placeholder="%"/></div>
-            </div>
-            <button class="btn btn-full" onclick="calculateAlarmGP()">Calculate GP Alarm</button>
-            <div class="f2" style="margin-top:12px">
-              <div class="rbox rw"><span class="rl">Lower A1:</span><span class="rv" id="outputLowerAlarm">—</span></div>
-              <div class="rbox rw"><span class="rl">Middle A2:</span><span class="rv" id="outputMiddleAlarm">—</span></div>
-              <div class="rbox rw"><span class="rl">Upper A3 — 90 Hz:</span><span class="rv" id="outputUpperAlarm90">—</span></div>
-              <div class="rbox rw"><span class="rl">Upper A3 — 150 Hz:</span><span class="rv" id="outputUpperAlarm150">—</span></div>
-            </div>
-            <span class="ibtn" onclick="showPopup('formulaGPNarrowAlarm')">i</span>
-          </div>
-
-          <div class="subsec">
-            <div class="subsec-title">Glide Angle Alarm</div>
-            <div class="cat-row">
-              <label>Category:</label>
-              <select id="categorySelectGP" onchange="filterCategoryGP()">
-                <option value="cat1">CAT-I</option>
-                <option value="cat2">CAT-II</option>
-                <option value="cat3">CAT-III</option>
-              </select>
-            </div>
-            <div class="twrap">
-              <table><thead><tr><th>Limits</th><th>Category</th><th>ICAO</th><th>Alarm</th><th>AAI</th></tr></thead>
-              <tbody id="limitsTableBodyGP"></tbody></table>
-            </div>
-          </div>
-
-          <div class="subsec">
-            <div class="subsec-title">Clearance Current Alarm (A1 &amp; A3)</div>
-            <div class="rbox rs">
-              <span class="rl">Fixed Clearance Current:</span>
-              <span class="rv">190 MKA</span>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      <div class="action-row">
-        <button class="btn btn-neutral" onclick="resetValues()">↺ Reset All</button>
-        <button class="btn btn-success" onclick="printPage()">🖨 Print</button>
-      </div>
-
-    </div><!-- /gp-rts-content -->
-
-    <div id="gp-coming-soon" style="display:none">
-      <div class="device-locked">
-        <div class="lock-icon">🔧</div>
-        <p>GP Calibration for<br><strong id="gp-cs-name" style="color:var(--accent)">—</strong><br>is not yet available.</p>
-        <span class="coming-soon-badge">COMING SOON</span>
-        <p style="margin-top:10px;font-size:11px;color:var(--muted)">General Calculations & ICAO Limits tabs are device-independent and fully available.</p>
-      </div>
-    </div>
-  </div><!-- /gp tab -->
-
-  <!-- ══════════════════════════════
-       TAB: GENERAL (DEVICE-INDEPENDENT)
-  ══════════════════════════════ -->
-  <div id="general" class="tabcontent">
-
-    <div class="sec-card">
-      <div class="sec-card-header">
-        <span class="sec-tag">LLZ</span>
-        <span class="sec-tag" style="color:var(--text2);border-color:var(--border2);background:rgba(255,255,255,.03)">Device Independent</span>
-        <h3>General Calculations — Localizer</h3>
-      </div>
-      <div class="sec-card-body">
-
-        <div class="subsec">
-          <div class="subsec-title">Power Conversion (dBm → mW / W)</div>
-          <div class="field"><label>Input Power (dBm)</label><input type="number" id="powerInputLLZ" placeholder="e.g. −20"/></div>
-          <button class="btn btn-full" onclick="convertPowerLLZ()">Convert Power</button>
-          <div class="rbox" style="margin-top:10px">
-            <span class="rl">Power:</span><span class="rv" id="outputPowerLLZ">—</span>
-          </div>
-          <span class="ibtn" onclick="showPopup('formulaPower')">i</span>
-        </div>
-
-        <div class="subsec">
-          <div class="subsec-title">Distance → DDM %</div>
-          <div class="field"><label>Distance (metres)</label><input type="number" id="distanceLLZ" placeholder="e.g. 75"/></div>
-          <button class="btn btn-full" onclick="convertDistanceLLZ()">Convert to DDM %</button>
-          <div class="rbox" style="margin-top:10px">
-            <span class="rl">DDM %:</span><span class="rv" id="outputDDMLLZ">—</span>
-          </div>
-          <span class="ibtn" onclick="showPopup('formulaDDM')">i</span>
-        </div>
-
-        <div class="subsec">
-          <div class="subsec-title">DDM % → Current (MKA)</div>
-          <div class="field"><label>DDM %</label><input type="number" id="distanceCurrentLLZ" placeholder="e.g. 10.8"/></div>
-          <button class="btn btn-full" onclick="calculateCurrentLLZ()">Calculate Current</button>
-          <div class="rbox rs" style="margin-top:10px">
-            <span class="rl">Current:</span><span class="rv" id="outputCurrentLLZ">—</span>
-          </div>
-          <span class="ibtn" onclick="showPopup('formulaCurrent')">i</span>
-        </div>
-
-      </div>
-    </div>
-
-    <div class="sec-card">
-      <div class="sec-card-header">
-        <span class="sec-tag">GP</span>
-        <span class="sec-tag" style="color:var(--text2);border-color:var(--border2);background:rgba(255,255,255,.03)">Device Independent</span>
-        <h3>General Calculations — Glide Path</h3>
-      </div>
-      <div class="sec-card-body">
-
-        <div class="subsec">
-          <div class="subsec-title">Angle → DDM % and Current</div>
-          <div class="f2">
-            <div class="field"><label>Assigned Angle (default 3°)</label><input type="number" id="angleAssignGP" placeholder="3"/></div>
-            <div class="field"><label>Entered Angle (°)</label><input type="number" id="angleEnterGP" placeholder="e.g. 2.95"/></div>
-          </div>
-          <button class="btn btn-full" onclick="calculateDDMandCurrentGP()">Calculate DDM % and Current</button>
-          <div class="f2" style="margin-top:10px">
-            <div class="rbox"><span class="rl">DDM %:</span><span class="rv" id="outputDDMGP">—</span></div>
-            <div class="rbox rs"><span class="rl">Current:</span><span class="rv" id="outputCurrentGP">—</span></div>
-          </div>
-          <span class="ibtn" onclick="showPopup('formulaDDMGP')">i</span>
-        </div>
-
-        <div class="subsec">
-          <div class="subsec-title">GP Sector Width</div>
-          <div class="field"><label>Commissioned Angle (default 3°)</label><input type="number" id="anglecommGP" placeholder="3"/></div>
-          <button class="btn btn-full" onclick="calculatesectorwidthGP()">Calculate Sector Width</button>
-          <div class="rbox" style="margin-top:10px">
-            <span class="rl">Sector Width:</span><span class="rv" id="sectorwidthGP">—</span>
-          </div>
-        </div>
-
-      </div>
-    </div>
-
-  </div><!-- /general -->
-
-  <!-- ══════════════════════════════
-       TAB: ICAO LIMITS (DEVICE-INDEPENDENT)
-  ══════════════════════════════ -->
-  <div id="limits" class="tabcontent">
-    <div class="sec-card">
-      <div class="sec-card-header">
-        <span class="sec-tag">ICAO</span>
-        <span class="sec-tag" style="color:var(--text2);border-color:var(--border2);background:rgba(255,255,255,.03)">Device Independent</span>
-        <h3>ILS ICAO Limits</h3>
-      </div>
-      <div class="sec-card-body">
-        <div class="cat-row">
-          <label>Select Category:</label>
-          <select id="categorySelectLimits" onchange="filterCategoryLimits()">
-            <option value="cat1">CAT-I</option>
-            <option value="cat2">CAT-II</option>
-            <option value="cat3">CAT-III</option>
-          </select>
-        </div>
-        <div class="subsec">
-          <div class="subsec-title">Localizer (LLZ)</div>
-          <div class="twrap">
-            <table><thead><tr><th>Parameter</th><th>ICAO Limit</th><th>Alarm</th><th>Remarks</th></tr></thead>
-            <tbody id="llzLimitsTableBodyLimits"></tbody></table>
-          </div>
-        </div>
-        <div class="subsec">
-          <div class="subsec-title">Glide Path (GP)</div>
-          <div class="twrap">
-            <table><thead><tr><th>Parameter</th><th>ICAO Limit</th><th>Alarm</th><th>Remarks</th></tr></thead>
-            <tbody id="gpLimitsTableBodyLimits"></tbody></table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div><!-- /limits -->
-
-</div><!-- /ilsContainer -->
-</div><!-- /app -->
-
-<!-- FOOTER -->
-<footer>By: Ayush Kaushik · A.M (CNS) · RCDU · AAI</footer>
-
-<!-- ══════════════════════════════
-     POPUPS
-══════════════════════════════ -->
-<div id="formulaPower" class="popup-modal"><div class="popup-content"><button class="popup-close" onclick="hidePopup('formulaPower')">&times;</button><h5>Power Conversion</h5><p>Power (mW) = 10 ^ (dBm / 10)</p><p>Power (W) = mW / 1000</p></div></div>
-<div id="formulaCourseWidth" class="popup-modal"><div class="popup-content"><button class="popup-close" onclick="hidePopup('formulaCourseWidth')">&times;</button><h5>Course Width</h5><p>Course Width = 2 × tan⁻¹(106.68 / Runway Length)</p></div></div>
-<div id="formulaDDM" class="popup-modal"><div class="popup-content"><button class="popup-close" onclick="hidePopup('formulaDDM')">&times;</button><h5>Distance → DDM</h5><p>DDM % = 0.145 × Distance (m)</p></div></div>
-<div id="formulaCurrent" class="popup-modal"><div class="popup-content"><button class="popup-close" onclick="hidePopup('formulaCurrent')">&times;</button><h5>DDM → Current</h5><p>Current (µA) = (150 / 15.5) × DDM %</p></div></div>
-<div id="formulaSBORequired" class="popup-modal"><div class="popup-content"><button class="popup-close" onclick="hidePopup('formulaSBORequired')">&times;</button><h5>SBO Required</h5><p>SBO Req = SBO Present + Mul.Factor × log₁₀(W_measured / W_required)</p></div></div>
-<div id="formulaSBONarrow" class="popup-modal"><div class="popup-content"><button class="popup-close" onclick="hidePopup('formulaSBONarrow')">&times;</button><h5>SBO Narrow Alarm</h5><p>SBO Narrow = 20 × log₁₀(1 / (1 − Alarm% / 100)) + SBO Present</p></div></div>
-<div id="formulaSBOWide" class="popup-modal"><div class="popup-content"><button class="popup-close" onclick="hidePopup('formulaSBOWide')">&times;</button><h5>SBO Wide Alarm</h5><p>SBO Wide = 20 × log₁₀(1 / (1 + Alarm% / 100)) + SBO Present</p></div></div>
-<div id="formulaDDMGP" class="popup-modal"><div class="popup-content"><button class="popup-close" onclick="hidePopup('formulaDDMGP')">&times;</button><h5>GP DDM & Current</h5><p>DDM % = (8.75 / 0.36) × (Angle Assigned − Angle Entered)</p><p>Current (µA) = (75 / 8.75) × DDM %</p></div></div>
-<div id="formulaMiddleAntenna" class="popup-modal"><div class="popup-content"><button class="popup-close" onclick="hidePopup('formulaMiddleAntenna')">&times;</button><h5>Antenna DDM Formulas</h5><p>Lower A1 = (W_m / W_r × M_DDM) × 0.25</p><p>Middle A2 = (W_m / W_r) × M_DDM</p><p>Upper A3 90/150 = (W_m / W_r × M_DDM) × 0.00125</p></div></div>
-<div id="formulaGPNarrowAlarm" class="popup-modal"><div class="popup-content"><button class="popup-close" onclick="hidePopup('formulaGPNarrowAlarm')">&times;</button><h5>GP Alarm Formulas</h5><p>Narrow A2 = M_DDM / (1 − 0.01 × Alarm %)</p><p>Wide A2 = M_DDM / (1 + 0.01 × Alarm %)</p></div></div>
-<div id="formulaclearancecurrentoutput" class="popup-modal"><div class="popup-content"><button class="popup-close" onclick="hidePopup('formulaclearancecurrentoutput')">&times;</button><h5>Clearance Current</h5><p>Clearance = Present Power + 20 × log₁₀(160 / Min Current MKA)</p></div></div>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
 
 <script>
-/* ══════════════════════════════════════════
-   DEVICE CONFIG — Add new devices here
-   Each device needs: name, llz, gp objects
-   Set available:false for coming-soon devices
-══════════════════════════════════════════ */
+/* ══════════ SETTINGS ══════════ */
+/* Add a device: fill in llz and gp, set available:true. All calibration maths reads from here. */
 const DEVICES = {
-  rts: {
-    id: 'rts',
-    name: 'RTS',
-    fullName: 'RTS ILS System',
-    available: true,
-    llz: {
-      courseWidthConstant: 106.68,   // used in atan formula
-      sboMulDefault: 20,
-      narrowAlarmFormula: 'standard', // 20*log10(1/(1-a/100)) + SBO
-      wideAlarmFormula: 'standard',
-      clearanceRef: 160,
-    },
-    gp: {
-      ddmConstant: 8.75 / 0.36,      // multiplier for angle diff
-      currentConstant: 75 / 8.75,
-      antennaHeightFactor: 5 / 0.02,
-      antennaSlotFactor: 2 / 0.02,
-      lowerDDMFactor: 0.25,
-      upperDDMFactor: 0.00125,
-      clearanceCurrentFixed: 190,    // MKA — fixed value
-    }
-  },
-  nm7000: { id:'nm7000', name:'NM 7000', fullName:'NORMARC NM 7000', available: false },
-  shf:    { id:'shf',    name:'SHF 101/102', fullName:'SHF 101/102 ILS', available: false },
-  nm7001: { id:'nm7001', name:'NORMARC 7001', fullName:'NORMARC 7001', available: false },
+  rts:{name:'RTS',info:'ILS, current equipment',available:true,
+    llz:{courseWidthConstant:106.68,sboMulDefault:20,clearanceRef:160},
+    gp:{antennaHeightFactor:5/0.02,antennaSlotFactor:2/0.02,lowerDDMFactor:0.25,upperDDMFactor:0.00125,clearanceCurrentFixed:190}},
+  nm7000:{name:'NM 7000',info:'ILS, NORMARC',available:false},
+  shf:{name:'SHF 101/102',info:'ILS, SHF',available:false},
+  nm7001:{name:'NORMARC 7001',info:'ILS, next generation',available:false},
 };
+let activeDevice='rts';
+const cfg=()=>DEVICES[activeDevice];
 
-let activeDevice = 'rts';
+/* Constants for the General tab (same for every device) */
+const K={llzDdmPerM:0.145, llzUaPerDdm:150/15.5, gpDdmPerDeg:8.75/0.36, gpUaPerDdm:75/8.75, gpSector:0.24};
 
-/* ── DEVICE SELECTOR ── */
-function selectDevice(id) {
-  const dev = DEVICES[id];
-  if (!dev.available) return; // coming soon — do nothing
-  activeDevice = id;
+const LOGIN={user:'',pass:''};   // NOTE: visible to anyone who opens this file, not real security
 
-  // update card states
-  document.querySelectorAll('.device-card').forEach(c => c.classList.remove('active'));
-  document.getElementById('dc-' + id).classList.add('active');
+const THEMES={dusk:['Dusk','Low light'],daylight:['Daylight','Easiest to read in sun'],monsoon:['Monsoon','Cool teal'],cockpit:['Cockpit','Amber on graphite'],radar:['Radar','Green scope']};
 
-  // update device labels in tabs
-  const label = dev.name;
-  ['llz-device-label','llz-alarm-label','gp-device-label','gp-cw-label','gp-alarm-label'].forEach(el => {
-    const e = document.getElementById(el);
-    if (e) e.textContent = label;
-  });
-  ['llz-device-badge','gp-device-badge'].forEach(el => {
-    const e = document.getElementById(el);
-    if (e) e.textContent = '· ' + label;
-  });
-
-  // show/hide LLZ content
-  document.getElementById('llz-rts-content').style.display = dev.available ? 'block' : 'none';
-  const llzCS = document.getElementById('llz-coming-soon');
-  llzCS.style.display = dev.available ? 'none' : 'flex';
-  if (!dev.available) document.getElementById('llz-cs-name').textContent = dev.fullName;
-
-  // show/hide GP content
-  document.getElementById('gp-rts-content').style.display = dev.available ? 'block' : 'none';
-  const gpCS = document.getElementById('gp-coming-soon');
-  gpCS.style.display = dev.available ? 'none' : 'flex';
-  if (!dev.available) document.getElementById('gp-cs-name').textContent = dev.fullName;
+/* ══════════ HELPERS ══════════ */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+/* blank -> null, not a number -> NaN. Accepts 3,000 and a typed minus sign. */
+function num(s){
+  s=String(s).trim().replace(/[−–]/g,'-');
+  if(s===''||s==='-') return null;
+  if(/^-?\d{1,3}(,\d{2,3})+(\.\d+)?$/.test(s)) s=s.replace(/,/g,'');
+  return /^-?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)?Number(s):NaN;
 }
+const fix=(v,n)=>{const t=v.toFixed(n);return Number(t)===0?(0).toFixed(n):t;};
+const small=v=>v!==0&&Math.abs(v)<0.01?String(Number(v.toPrecision(5))):fix(v,4);
+function setText(el,t){ if(el.textContent===t) return; el.textContent=t;
+  if(!still&&el.animate) el.animate([{opacity:.2,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.3,1)'}); }
 
-/* ── LOGIN ── */
-function validateLogin() {
-  const u = document.getElementById("username").value;
-  const p = document.getElementById("password").value;
-  if (u === "" && p === "") {
-    document.getElementById("loginContainer").style.display = "none";
-    document.getElementById("ilsContainer").style.display = "block";
-    document.getElementById("deviceBanner").classList.add('show');
-    const sp = document.getElementById("statusPill");
-    sp.textContent = "● ONLINE"; sp.className = 'status-pill online';
-    openTab('llz');
-    filterCategory(); filterCategoryGP(); filterCategoryLimits();
-  } else {
-    document.getElementById("error-message").textContent = "Invalid Username or Password!";
+function fieldHTML(p,f){
+  const id=p+'-'+f.k, inLabel=f.signed&&!f.wide&&f.unit;   // narrow boxes: unit goes in the label so long values fit
+  return `<div class="field ${f.wide?'wide':''}" data-f="${f.k}"><label for="${id}">${f.label}${inLabel?`, ${f.unit}`:''}</label><div class="box">
+    <input id="${id}" data-k="${f.k}" data-def="${f.def??''}" value="${f.def??''}" placeholder="${f.ph??''}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"/>
+    ${f.unit&&!inLabel?`<span class="unit">${f.unit}</span>`:''}${f.signed?`<button type="button" class="pm" data-pm aria-label="Change sign of ${f.label}">±</button>`:''}</div></div>`;
+}
+const segHTML=(name,opts,on)=>`<div class="seg" data-seg="${name}" style="--n:${opts.length};--i:${opts.findIndex(o=>o[0]===on)}"><i></i>${opts.map(o=>`<button type="button" data-v="${o[0]}" aria-pressed="${o[0]===on}">${o[1]}</button>`).join('')}</div>`;
+function setSeg(seg,v){ const b=$$('button',seg); b.forEach((x,i)=>{const on=x.dataset.v===v;x.setAttribute('aria-pressed',on);if(on)seg.style.setProperty('--i',i);}); }
+const head=(t,fx)=>`<div class="card-h"><h2>${t}</h2>${fx?`<button type="button" class="fx" data-fx="${fx}">Formula</button>`:''}</div>`;
+
+/* ══════════ CALCULATORS ══════════
+   Results update while you type. Throw a string to show it as the error. */
+const need=(ok,msg)=>{ if(!ok) throw msg; };
+const CALCS=[
+ {tab:'llz',id:'width',chip:'Course width',title:'Course width from runway length',
+  fields:[{k:'L',label:'Runway length + LLZ setback',unit:'m',ph:'3000',wide:1}],
+  outs:[{k:'w',label:'Course width',wide:1}],
+  formula:['Course width = 2 × tan⁻¹(106.68 / (runway length + setback))'],
+  calc:v=>{need(v.L>0,'Runway length must be more than 0.');return{w:fix(2*deg(Math.atan(cfg().llz.courseWidthConstant/v.L)),4)+'°'};}},
+ {tab:'llz',id:'sboreq',chip:'SBO required',title:'SBO required',
+  fields:[{k:'s',label:'SBO present',unit:'dBm',signed:1,wide:1},{k:'wm',label:'Width measured',unit:'°'},{k:'wr',label:'Width required',unit:'°'},{k:'m',label:'Multiplier factor',def:DEVICES.rts.llz.sboMulDefault,wide:1}],
+  outs:[{k:'r',label:'SBO required',wide:1}],
+  formula:['SBO required = SBO present + multiplier × log₁₀(width measured / width required)'],
+  calc:v=>{need(v.wm>0&&v.wr>0,'Both widths must be more than 0.');return{r:fix(v.s+v.m*Math.log10(v.wm/v.wr),2)+' dBm'};}},
+ {tab:'llz',id:'comm',chip:'Commissioned',title:'Commissioned course width limit',
+  fields:[{k:'x',label:'Commissioned width',unit:'°'},{k:'y',label:'Variability',unit:'%'}],
+  outs:[{k:'lo',label:'Lowest'},{k:'hi',label:'Highest'}],
+  formula:['Lowest = width / (1 + variability / 100)','Highest = width / (1 − variability / 100)'],
+  calc:v=>{need(v.x>0,'Width must be more than 0.');need(v.y>=0&&v.y<100,'Variability must be from 0 to below 100%.');return{lo:fix(v.x/(1+.01*v.y),2)+'°',hi:fix(v.x/(1-.01*v.y),2)+'°'};}},
+ {tab:'llz',id:'assigned',chip:'Assigned',title:'Assigned course width limit',
+  fields:[{k:'x',label:'Assigned width',unit:'°'},{k:'y',label:'Variability',unit:'%'}],
+  outs:[{k:'lo',label:'Lowest'},{k:'hi',label:'Highest'}],
+  formula:['Lowest = width × (1 − variability / 100)','Highest = width × (1 + variability / 100)'],
+  calc:v=>{need(v.x>0,'Width must be more than 0.');need(v.y>=0&&v.y<100,'Variability must be from 0 to below 100%.');return{lo:fix(v.x*(1-.01*v.y),2)+'°',hi:fix(v.x*(1+.01*v.y),2)+'°'};}},
+ {tab:'llz',id:'walarm',chip:'Width alarm',title:'Course width alarm',
+  fields:[{k:'s',label:'SBO power present',unit:'dBm',signed:1,wide:1},{k:'n',label:'Narrow alarm',unit:'%',opt:1},{k:'w',label:'Wide alarm',unit:'%',opt:1}],
+  outs:[{k:'n',label:'Narrow SBO'},{k:'w',label:'Wide SBO'}],
+  formula:['Narrow SBO = SBO present + 20 × log₁₀(1 / (1 − alarm% / 100))','Wide SBO = SBO present + 20 × log₁₀(1 / (1 + alarm% / 100))'],
+  calc:v=>{need(v.n===null||(v.n>=0&&v.n<100),'Narrow alarm must be from 0 to below 100%.');need(v.w===null||v.w>=0,'Wide alarm cannot be negative.');
+   return{n:v.n===null?'—':fix(20*Math.log10(1/(1-v.n/100))+v.s,2)+' dBm',w:v.w===null?'—':fix(20*Math.log10(1/(1+v.w/100))+v.s,2)+' dBm'};}},
+ {tab:'llz',id:'pos',chip:'Position alarm',title:'Position alarm',cat:'llz'},
+ {tab:'llz',id:'clr',chip:'Clearance',title:'Clearance current alarm',
+  fields:[{k:'p',label:'Present clearance power',unit:'dBm',signed:1,wide:1},{k:'c',label:'Minimum clearance current',unit:'MKA',wide:1}],
+  outs:[{k:'r',label:'Clearance current for alarm',wide:1}],
+  formula:['Clearance = present power + 20 × log₁₀(160 / minimum current)'],
+  calc:v=>{need(v.c>0,'Minimum current must be more than 0.');return{r:fix(v.p+20*Math.log10(cfg().llz.clearanceRef/v.c),2)+' dBm'};}},
+
+ {tab:'gp',id:'ant',chip:'Antenna height',title:'Antenna height',mast:1,
+  fields:[{k:'aa',label:'Assigned angle',unit:'°',def:3},{k:'af',label:'Found angle',unit:'°',ph:'2.98'}],
+  choice:{k:'sym',opts:[['sym','Symmetric width'],['asym','Asymmetric width']]},outs:[],
+  formula:['Difference = assigned − found, rounded down to an even 0.01°','A2 height = 5 cm (2 slots) for each 0.02°','Symmetric: A1 = 0.5 × A2, A3 = 1.5 × A2','Asymmetric: A1 = A3 = A2'],
+  calc:(v,o)=>{ need(v.aa>0&&v.af>0,'Angles must be more than 0.');
+   let h=Math.round((v.aa-v.af)*100); const seen=h; if(h%2) h-=Math.sign(h);
+   const ax=Math.abs(h)/100,H=cfg().gp.antennaHeightFactor*ax,S=cfg().gp.antennaSlotFactor*ax,sym=o==='sym';
+   return{mast:{dir:Math.sign(h),a3:[H*(sym?1.5:1),S*(sym?1.5:1)],a2:[H,S],a1:[H*(sym?.5:1),S*(sym?.5:1)]},
+    note:seen===0?'Found angle matches the assigned angle. No move needed.':h===0?'Difference is only 0.01°, below one 0.02° step. No move needed.':seen!==h?`Difference ${fix(Math.abs(seen)/100,2)}° worked as ${fix(ax,2)}°, the nearest smaller 0.02° step.`:''};}},
+ {tab:'gp',id:'ddms',chip:'Course width',title:'Course width: DDM for each antenna',
+  fields:[{k:'d',label:'Middle antenna DDM',signed:1,ph:'-0.8',wide:1},{k:'wm',label:'Width measured'},{k:'wr',label:'Width required'}],
+  outs:[{k:'l',label:'Lower A1'},{k:'m',label:'Middle A2'},{k:'u9',label:'Upper A3, 90 Hz'},{k:'u15',label:'Upper A3, 150 Hz'}],
+  formula:['Middle A2 = (measured / required) × middle DDM','Lower A1 = A2 × 0.25','Upper A3 = A2 × 0.00125 (150 Hz), opposite sign for 90 Hz'],
+  calc:v=>{need(v.wm>0&&v.wr>0,'Both widths must be more than 0.');const g=cfg().gp,m=v.wm/v.wr*v.d,u=m*g.upperDDMFactor;return{l:fix(m*g.lowerDDMFactor,2),m:fix(m,2),u9:fix(-u,4),u15:fix(u,4)};}},
+ {tab:'gp',id:'galarm',chip:'Width alarm',title:'Course width alarm',
+  fields:[{k:'d',label:'Middle antenna DDM',signed:1,ph:'-0.8',wide:1},{k:'a',label:'Alarm percentage',unit:'%',wide:1}],
+  outs:['l:Lower A1','m:Middle A2','u9:Upper A3 90 Hz','u15:Upper A3 150 Hz'].flatMap(s=>{const[k,l]=s.split(':');return[{k:k+'n',label:l+', narrow'},{k:k+'w',label:l+', wide'}];}),
+  formula:['Narrow A2 = middle DDM / (1 − alarm% / 100)','Wide A2 = middle DDM / (1 + alarm% / 100)','A1 = A2 × 0.25, A3 = A2 × 0.00125'],
+  calc:v=>{need(v.a>=0&&v.a<100,'Alarm percentage must be from 0 to below 100%.');const g=cfg().gp,r={};
+   for(const[s,m]of[['n',v.d/(1-.01*v.a)],['w',v.d/(1+.01*v.a)]]){r['l'+s]=fix(m*g.lowerDDMFactor,2);r['m'+s]=fix(m,2);r['u9'+s]=fix(-m*g.upperDDMFactor,4);r['u15'+s]=fix(m*g.upperDDMFactor,4);}return r;}},
+ {tab:'gp',id:'gang',chip:'Angle alarm',title:'Glide angle alarm',cat:'gp'},
+ {tab:'gp',id:'gclr',chip:'Clearance',title:'Clearance current alarm, A1 and A3',fixed:()=>['Fixed clearance current',cfg().gp.clearanceCurrentFixed+' MKA']},
+];
+const calcById={};
+function buildCalc(c){
+  const p=c.tab+'-'+c.id, el=document.createElement('article'); el.className='card'; el.id=p; calcById[p]=c;
+  c.fx=c.formula;
+  let h=head(c.title,c.formula?p:'');
+  if(c.cat) h+=segHTML('cat',CATS,cat)+`<div class="outs" data-cat="${c.cat}"></div>`;
+  else if(c.fixed){const[f,v]=c.fixed();h+=`<div class="outs" style="margin-top:0"><div class="out wide"><span>${f}</span><b>${v}</b></div></div>`;}
+  else{
+    h+=`<div class="fields">${c.fields.map(f=>fieldHTML(p,f)).join('')}</div>`;
+    if(c.choice) h+=segHTML('choice',c.choice.opts,c.choice.opts[0][0]);
+    if(c.mast) h+=mastHTML();
+    if(c.outs.length) h+=`<div class="outs" aria-live="polite">${c.outs.map(o=>`<div class="out ${o.wide?'wide':''}"><span>${o.label}</span><b data-o="${o.k}">—</b></div>`).join('')}</div>`;
+    h+=`<p class="msg" role="alert"></p><p class="note"></p>`;
+  }
+  el.innerHTML=h;
+  if(c.calc){
+    c.run=()=>{ const v={}; let bad='',blank=false;
+      c.fields.forEach(f=>{const n=num($(`[data-k="${f.k}"]`,el).value);v[f.k]=n;if(n===null){if(!f.opt)blank=true;}else if(isNaN(n)&&!bad)bad=`${f.label} is not a number.`;});
+      let r=null; if(!bad&&!blank) try{r=c.calc(v,c.choice&&$('.seg [aria-pressed=true]',el).dataset.v);}catch(e){if(typeof e!=='string')throw e;bad=e;}
+      $('.msg',el).textContent=bad; $('.note',el).textContent=r?.note||'';
+      c.outs.forEach(o=>setText($(`[data-o="${o.k}"]`,el),r?r[o.k]:'—'));
+      if(c.mast) drawMast(el,r&&r.mast); };
+    el.addEventListener('input',c.run); el.addEventListener('change',c.run);
+  }
+  return el;
+}
+function mastHTML(){
+  const y={a3:44,a2:100,a1:156};
+  return `<div class="mast"><svg viewBox="0 0 86 210" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M43 14V194M20 194H66" stroke="var(--ink2)" stroke-width="3" stroke-linecap="round"/>${Object.entries(y).map(([k,v])=>`<rect class="gh" x="18" y="${v-7}" width="50" height="14" rx="4"/><g class="el" data-el="${k}"><rect x="18" y="${v-7}" width="50" height="14" rx="4"/></g>`).join('')}</svg>
+  <div class="ants" aria-live="polite">${[['a3','Upper A3'],['a2','Middle A2'],['a1','Lower A1']].map(([k,l])=>`<div class="out"><span>${l}</span><b data-h="${k}">—</b><span data-s="${k}">Enter the found angle</span></div>`).join('')}</div></div>`;
+}
+function drawMast(el,m){
+  for(const k of['a3','a2','a1']){
+    setText($(`[data-h="${k}"]`,el),m?`${fix(m[k][0],2)} cm ${m.dir>0?'↓':m.dir<0?'↑':''}`.trim():'—');
+    $(`[data-s="${k}"]`,el).textContent=m?`${fix(m[k][1],2)} slots${m.dir>0?', move down':m.dir<0?', move up':''}`:'Enter the found angle';
+    $(`[data-el="${k}"]`,el).style.transform=`translateY(${m?m.dir*Math.min(24,m[k][0]*.8):0}px)`;
   }
 }
 
-/* ── TABS ── */
-function openTab(name) {
-  document.querySelectorAll('.tabcontent').forEach(t => { t.classList.remove('active'); t.style.display = 'none'; });
-  document.querySelectorAll('.tablinks').forEach(b => b.classList.remove('active'));
-  const el = document.getElementById(name);
-  if (el) { el.style.display = 'block'; setTimeout(() => el.classList.add('active'), 10); }
-  document.querySelectorAll('.tablinks').forEach(b => {
-    if (b.getAttribute('onclick') && b.getAttribute('onclick').includes("'" + name + "'")) b.classList.add('active');
-  });
-}
-
-/* ── POPUPS ── */
-function showPopup(id) { document.getElementById(id).classList.add('open'); }
-function hidePopup(id) { document.getElementById(id).classList.remove('open'); }
-window.addEventListener('click', e => {
-  document.querySelectorAll('.popup-modal.open').forEach(m => { if (e.target === m) m.classList.remove('open'); });
-});
-
-/* ══════════════════════════════
-   CALCULATIONS — all use DEVICES config
-   so upgrading to multi-device = edit config only
-══════════════════════════════ */
-
-/* LLZ GENERAL */
-function convertPowerLLZ() {
-  let v = parseFloat(document.getElementById("powerInputLLZ").value);
-  const o = document.getElementById("outputPowerLLZ");
-  if (!isNaN(v)) { let mw = Math.pow(10, v / 10); o.textContent = `${mw.toFixed(4)} mW  /  ${(mw / 1000).toFixed(6)} W`; }
-  else o.textContent = "Invalid input";
-}
-function convertDistanceLLZ() {
-  let d = parseFloat(document.getElementById("distanceLLZ").value);
-  const o = document.getElementById("outputDDMLLZ");
-  (!isNaN(d) && d >= 0) ? o.textContent = `${(0.145 * d).toFixed(2)}%` : o.textContent = "Invalid input";
-}
-function calculateCurrentLLZ() {
-  let d = parseFloat(document.getElementById("distanceCurrentLLZ").value);
-  const o = document.getElementById("outputCurrentLLZ");
-  (!isNaN(d) && d >= 0) ? o.textContent = `${((150 / 15.5) * d).toFixed(2)} µA` : o.textContent = "Invalid input";
-}
-
-/* LLZ CALIBRATION */
-function calculateCourseWidthLLZ() {
-  const cfg = DEVICES[activeDevice].llz;
-  let y = parseFloat(document.getElementById("runwayLengthLLZ").value);
-  const o = document.getElementById("outputCourseWidthLLZ");
-  (y > 0) ? o.textContent = `${(2 * Math.atan(cfg.courseWidthConstant / y) * (180 / Math.PI)).toFixed(4)}°` : o.textContent = "Invalid input";
-}
-function calculateSBORequiredLLZ() {
-  let s = parseFloat(document.getElementById("sboPresentLLZ").value);
-  let wm = parseFloat(document.getElementById("widthMeasureLLZ").value);
-  let wr = parseFloat(document.getElementById("widthRequiredLLZ").value);
-  let m = parseFloat(document.getElementById("mulFactorLLZ").value);
-  const o = document.getElementById("outputSBORequiredLLZ");
-  (!isNaN(s) && !isNaN(wm) && !isNaN(wr) && wr > 0) ? o.textContent = `${(s + m * Math.log10(wm / wr)).toFixed(2)} dBm` : o.textContent = "Invalid input";
-}
-function calculateAlarmLLZN() {
-  let a = parseFloat(document.getElementById("alarmPercentageLLZN").value);
-  let s = parseFloat(document.getElementById("sbo").value);
-  const o = document.getElementById("outputNarrowValue");
-  (!isNaN(a) && !isNaN(s)) ? o.textContent = `${(20 * Math.log10(1 / (1 - a / 100)) + s).toFixed(2)} dBm` : o.textContent = "Invalid input";
-}
-function calculateAlarmLLZW() {
-  let a = parseFloat(document.getElementById("alarmPercentageLLZW").value);
-  let s = parseFloat(document.getElementById("sbo").value);
-  const o = document.getElementById("outputWideValue");
-  (!isNaN(a) && !isNaN(s)) ? o.textContent = `${(20 * Math.log10(1 / (1 + a / 100)) + s).toFixed(2)} dBm` : o.textContent = "Invalid input";
-}
-function calculateValues() {
-  let x = parseFloat(document.getElementById("inputX").value);
-  let y = parseFloat(document.getElementById("inputY").value);
-  const o = document.getElementById('outputResult1');
-  (!isNaN(x) && !isNaN(y)) ? o.textContent = `${(x / (1 + 0.01 * y)).toFixed(2)}°  to  ${(x / (1 - 0.01 * y)).toFixed(2)}°` : o.textContent = "Invalid input";
-}
-function calculateValuesA() {
-  let p = parseFloat(document.getElementById("inputP").value);
-  let q = parseFloat(document.getElementById("inputQ").value);
-  const o = document.getElementById('outputValue1');
-  (!isNaN(p) && !isNaN(q)) ? o.textContent = `${(p * (1 - 0.01 * q)).toFixed(2)}°  to  ${(p * (1 + 0.01 * q)).toFixed(2)}°` : o.textContent = "Invalid input";
-}
-function calculateClearanceCurrent() {
-  const cfg = DEVICES[activeDevice].llz;
-  let mc = parseFloat(document.getElementById("minClearanceCurrentMKA").value);
-  let pp = parseFloat(document.getElementById("presentClearancePowerDBM").value);
-  const o = document.getElementById("outputClearanceValue");
-  (isNaN(mc) || isNaN(pp)) ? o.textContent = "Invalid input" : o.textContent = `${(pp + 20 * Math.log10(cfg.clearanceRef / mc)).toFixed(2)} dBm`;
-}
-
-/* GP GENERAL */
-function calculateDDMandCurrentGP() {
-  const cfg = DEVICES['rts'].gp; // general tab always uses base constants
-  let aa = parseFloat(document.getElementById("angleAssignGP").value) || 3.0;
-  let ae = parseFloat(document.getElementById("angleEnterGP").value);
-  if (!isNaN(ae)) {
-    let ddm = cfg.ddmConstant * (aa - ae);
-    let cur = cfg.currentConstant * ddm;
-    document.getElementById("outputDDMGP").textContent = ddm.toFixed(2);
-    document.getElementById("outputCurrentGP").textContent = `${cur.toFixed(2)} µA`;
-  } else {
-    document.getElementById("outputDDMGP").textContent = "Invalid input";
-    document.getElementById("outputCurrentGP").textContent = "Invalid input";
-  }
-}
-function calculatesectorwidthGP() {
-  let a = parseFloat(document.getElementById("anglecommGP").value) || 3.0;
-  document.getElementById("sectorwidthGP").textContent = !isNaN(a) ? (0.24 * a).toFixed(2) : "Invalid input";
-}
-
-/* GP CALIBRATION */
-function calculate() {
-  const cfg = DEVICES[activeDevice].gp;
-  let aa = parseFloat(document.getElementById('angleAssign').value);
-  let af = parseFloat(document.getElementById('angleFound').value);
-  let x = aa - af;
-  if (Math.round(x * 100) % 2 !== 0) x = x >= 0 ? x - 0.01 : x + 0.01;
-  let ax = Math.abs(x);
-  let arrow = x >= 0 ? "↓" : "↑", arrowClass = x >= 0 ? "arrow-down" : "arrow-up";
-  let sym = document.getElementById('symmetric').checked;
-  let hA2 = cfg.antennaHeightFactor * ax, sA2 = cfg.antennaSlotFactor * ax;
-  let hA1 = sym ? hA2 * 0.5 : hA2, sA1 = sym ? sA2 * 0.5 : sA2;
-  let hA3 = sym ? hA2 * 1.5 : hA2, sA3 = sym ? sA2 * 1.5 : sA2;
-  const fmt = (v, u, a, ac) => `${v.toFixed(2)} ${u} <span class="${ac}">${a}</span>`;
-  document.getElementById('a2-height').innerHTML = fmt(hA2, 'cm', arrow, arrowClass);
-  document.getElementById('a2-slot').innerHTML = fmt(sA2, 'slots', arrow, arrowClass);
-  document.getElementById('a1-height').innerHTML = fmt(hA1, 'cm', arrow, arrowClass);
-  document.getElementById('a1-slot').innerHTML = fmt(sA1, 'slots', arrow, arrowClass);
-  document.getElementById('a3-height').innerHTML = fmt(hA3, 'cm', arrow, arrowClass);
-  document.getElementById('a3-slot').innerHTML = fmt(sA3, 'slots', arrow, arrowClass);
-}
-function calculateDDMsGP() {
-  const cfg = DEVICES[activeDevice].gp;
-  let md = parseFloat(document.getElementById("middleAntennaDDM").value);
-  let wm = parseFloat(document.getElementById("widthMeasureGP").value);
-  let wr = parseFloat(document.getElementById("widthRequiredGP").value);
-  if (!isNaN(md) && !isNaN(wm) && !isNaN(wr) && wr > 0) {
-    let lo = ((wm / wr) * md) * cfg.lowerDDMFactor;
-    let mi = (wm / wr) * md;
-    let u150 = ((wm / wr) * md) * cfg.upperDDMFactor;
-    let u90 = -1 * u150;
-    document.getElementById("outputLowerDDM").textContent = lo.toFixed(2);
-    document.getElementById("outputMiddleDDM").textContent = mi.toFixed(2);
-    document.getElementById("outputUpperDDM90").textContent = u90.toFixed(4);
-    document.getElementById("outputUpperDDM150").textContent = u150.toFixed(4);
-  } else {
-    ["outputLowerDDM","outputMiddleDDM","outputUpperDDM90","outputUpperDDM150"].forEach(id => document.getElementById(id).textContent = "Invalid input");
-  }
-}
-function calculateAlarmGP() {
-  const cfg = DEVICES[activeDevice].gp;
-  let ap = parseFloat(document.getElementById("alarmPercentageGP").value);
-  let mc = parseFloat(document.getElementById("ddm").value);
-  if (!isNaN(ap) && !isNaN(mc)) {
-    let mN = mc / (1 - 0.01 * ap), mW = mc / (1 + 0.01 * ap);
-    document.getElementById("outputLowerAlarm").textContent = `N: ${(mN * cfg.lowerDDMFactor).toFixed(2)}  |  W: ${(mW * cfg.lowerDDMFactor).toFixed(2)}`;
-    document.getElementById("outputMiddleAlarm").textContent = `N: ${mN.toFixed(2)}  |  W: ${mW.toFixed(2)}`;
-    document.getElementById("outputUpperAlarm90").textContent = `N: ${(-mN * cfg.upperDDMFactor).toFixed(4)}  |  W: ${(-mW * cfg.upperDDMFactor).toFixed(4)}`;
-    document.getElementById("outputUpperAlarm150").textContent = `N: ${(mN * cfg.upperDDMFactor).toFixed(4)}  |  W: ${(mW * cfg.upperDDMFactor).toFixed(4)}`;
-  } else {
-    ["outputLowerAlarm","outputMiddleAlarm","outputUpperAlarm90","outputUpperAlarm150"].forEach(id => document.getElementById(id).textContent = "Invalid input");
-  }
-}
-
-/* ── CATEGORY FILTERS ── */
-function filterCategory() {
-  const cat = document.getElementById('categorySelect').value;
-  const data = {
-    cat1:{icao:'35 FT or 10.5 M or ±14.6 MKA',alarm:'±15 MKA',aai:'±12 MKA'},
-    cat2:{icao:'25 FT or 7.5 M or ±10.4 MKA',alarm:'±11 MKA',aai:'±9 MKA'},
-    cat3:{icao:'10 FT or 3 M or ±4.2 MKA',alarm:'±8 MKA',aai:'±6 MKA'}
-  };
-  const d = data[cat];
-  document.getElementById('limitsTableBody').innerHTML = `<tr><td>CENTER LINE</td><td>${cat.toUpperCase()}</td><td>${d.icao}</td><td>${d.alarm}</td><td>${d.aai}</td></tr>`;
-}
-function filterCategoryGP() {
-  const cat = document.getElementById('categorySelectGP').value;
-  const data = {
-    cat1:{icao:'7.5%',alarm:'±45 MKA',aai:'±35 MKA'},
-    cat2:{icao:'7.5%',alarm:'±45 MKA',aai:'±35 MKA'},
-    cat3:{icao:'4.0%',alarm:'±24 MKA',aai:'±24 MKA'}
-  };
-  const d = data[cat];
-  document.getElementById('limitsTableBodyGP').innerHTML = `<tr><td>GLIDE ANGLE</td><td>${cat.toUpperCase()}</td><td>${d.icao}</td><td>${d.alarm}</td><td>${d.aai}</td></tr>`;
-}
-
-/* ── ICAO LIMITS DATA ── */
+/* ══════════ CATEGORY LIMITS (one choice drives all three places) ══════════ */
+const CATS=[['cat1','CAT I'],['cat2','CAT II'],['cat3','CAT III']]; let cat='cat1';
+const CAT_ALARM={
+  llz:{cat1:['35 ft or 10.5 m or ±14.6 MKA','±15 MKA','±12 MKA'],cat2:['25 ft or 7.5 m or ±10.4 MKA','±11 MKA','±9 MKA'],cat3:['10 ft or 3 m or ±4.2 MKA','±8 MKA','±6 MKA']},
+  gp:{cat1:['7.5%','±45 MKA','±35 MKA'],cat2:['7.5%','±45 MKA','±35 MKA'],cat3:['4.0%','±24 MKA','±24 MKA']}};
 const llzData = {
   cat1:[
     {l:'Frequency',i:'108 – 111.975 MHz',a:'±0.002%',r:'NA'},
@@ -1375,32 +483,185 @@ const gpData = {
     {l:'Course Structure',i:'To A: 0.035; A→B: 0.035→0.023; B to datum: 0.023',a:'NA',r:'NA'}
   ]
 };
-function filterCategoryLimits() {
-  const cat = document.getElementById('categorySelectLimits').value;
-  function fill(id, rows) {
-    const tb = document.getElementById(id); tb.innerHTML = '';
-    rows.forEach(r => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${r.l}</td><td>${r.i}</td><td>${r.a}</td><td>${r.r}</td>`;
-      tb.appendChild(tr);
-    });
+let limSide='llz';
+function renderCat(){
+  $$('[data-seg="cat"]').forEach(s=>setSeg(s,cat));
+  $$('[data-cat]').forEach(d=>{const[i,a,q]=CAT_ALARM[d.dataset.cat][cat];d.innerHTML=`<div class="out wide"><span>ICAO, ${d.dataset.cat==='llz'?'centre line':'glide angle'}</span><b style="font-size:18px">${i}</b></div><div class="out"><span>Alarm</span><b>${a}</b></div><div class="out"><span>AAI</span><b>${q}</b></div>`;});
+  $('#limList').innerHTML=(limSide==='llz'?llzData:gpData)[cat].map(r=>`<div><h3>${r.l}</h3><p class="v">${r.i}</p>${r.a!=='NA'?`<p class="a">Alarm ${r.a}</p>`:''}${r.r!=='NA'?`<p class="r">${r.r}</p>`:''}</div>`).join('');
+}
+
+/* ══════════ LINKED CONVERTERS ══════════
+   Each field converts to and from one base value. Whichever you edit becomes the source;
+   the rest follow. to() returns null when a reference value is missing. */
+const LINKS={
+ llz:{title:'Localizer converter',chip:'Localizer',scene:'llz',
+  fields:[
+   {k:'dist',label:'Distance',unit:'m',signed:1,to:d=>K.llzDdmPerM*d,from:b=>b/K.llzDdmPerM,fmt:v=>fix(v,2)},
+   {k:'ddm',label:'DDM',unit:'%',signed:1,to:d=>d,from:b=>b,fmt:v=>fix(v,2)},
+   {k:'cur',label:'Current',unit:'µA',signed:1,to:c=>c/K.llzUaPerDdm,from:b=>b*K.llzUaPerDdm,fmt:v=>fix(v,2)},
+   {k:'ang',label:'Angle',unit:'°',signed:1,to:(a,r)=>r.L===null?null:Math.abs(a)<90?K.llzDdmPerM*r.L*Math.tan(rad(a)):NaN,from:(b,r)=>r.L===null?null:deg(Math.atan(b/K.llzDdmPerM/r.L)),fmt:v=>fix(v,3)}],
+  refs:[{k:'L',label:'Runway length + LLZ setback (links the angle)',unit:'m',ph:'3000',wide:1,ok:v=>v>0,err:'Runway length must be more than 0.'}],
+  missing:'Enter runway length + setback to link the angle.',
+  uA:b=>b*K.llzUaPerDdm,edge:15.5,
+  say:b=>Math.abs(b)<.005?'On the centre line.':b>0?'150 Hz side: right of centre line, seen from the approach.':'90 Hz side: left of centre line, seen from the approach.',
+  formula:['DDM % = 0.145 × distance (m)','Current (µA) = (150 / 15.5) × DDM %','Angle = tan⁻¹(distance / (runway length + setback))','Positive is the 150 Hz side, negative is the 90 Hz side.']},
+ gp:{title:'Glide path converter',chip:'Glide path',scene:'gp',
+  fields:[
+   {k:'ang',label:'Angle',unit:'°',to:(a,r)=>a>0&&a<90?K.gpDdmPerDeg*(r.aa-a):NaN,from:(b,r)=>r.aa-b/K.gpDdmPerDeg,fmt:v=>fix(v,3)},
+   {k:'ddm',label:'DDM',unit:'%',signed:1,to:d=>d,from:b=>b,fmt:v=>fix(v,2)},
+   {k:'cur',label:'Current',unit:'µA',signed:1,to:c=>c/K.gpUaPerDdm,from:b=>b*K.gpUaPerDdm,fmt:v=>fix(v,2)},
+   {k:'dist',label:'Distance (height)',unit:'m',signed:1,
+    to:(h,r)=>r.R===null?null:K.gpDdmPerDeg*(r.aa-deg(Math.atan(Math.tan(rad(r.aa))+h/r.R))),
+    from:(b,r)=>r.R===null?null:r.R*(Math.tan(rad(r.aa-b/K.gpDdmPerDeg))-Math.tan(rad(r.aa))),fmt:v=>fix(v,2)}],
+  refs:[{k:'aa',label:'Assigned angle',unit:'°',def:3,ok:v=>v>0&&v<90,err:'Assigned angle must be more than 0.',req:1},
+        {k:'R',label:'Distance from GP mast',unit:'m',ph:'300',ok:v=>v>0,err:'Distance from GP mast must be more than 0.'}],
+  missing:'Enter distance from GP mast to link the height above or below the path.',
+  uA:b=>b*K.gpUaPerDdm,edge:17.5,
+  say:b=>Math.abs(b)<.005?'On the glide path.':b>0?'150 Hz side: below the glide path.':'90 Hz side: above the glide path.',
+  formula:['DDM % = (8.75 / 0.36) × (assigned angle − angle)','Current (µA) = (75 / 8.75) × DDM %','Height = distance from GP mast × (tan(angle) − tan(assigned angle))','Positive DDM is below the path (150 Hz). Positive height is above it.']},
+ power:{title:'Power',chip:'Power',
+  fields:[
+   {k:'dbm',label:'Power in dBm',unit:'dBm',signed:1,wide:1,to:v=>v,from:b=>b,fmt:v=>fix(v,2)},
+   {k:'mw',label:'Milliwatts',unit:'mW',to:v=>v>0?10*Math.log10(v):NaN,from:b=>10**(b/10),fmt:small},
+   {k:'w',label:'Watts',unit:'W',to:v=>v>0?10*Math.log10(v*1000):NaN,from:b=>10**(b/10)/1000,fmt:small}],
+  refs:[],formula:['Power (mW) = 10 ^ (dBm / 10)','Power (W) = mW / 1000']},
+ sector:{title:'GP sector width',chip:'Sector width',start:['aa','3'],
+  fields:[
+   {k:'aa',label:'Commissioned angle',unit:'°',to:v=>v>0?v:NaN,from:b=>b,fmt:v=>fix(v,2)},
+   {k:'w',label:'Sector width',unit:'°',to:v=>v>0?v/K.gpSector:NaN,from:b=>b*K.gpSector,fmt:v=>fix(v,2)}],
+  refs:[],formula:['Sector width = 0.24 × commissioned angle']},
+};
+const SCENES={
+ llz:{svg:`<path class="w90" d="M180 20L60 168H180Z"/><path class="w150" d="M180 20L300 168H180Z"/><rect class="strip" x="173" y="44" width="14" height="124" rx="2"/><path class="path" d="M180 20V190"/>
+   <path class="gnd" d="M166 18H194"/><text class="dim" x="202" y="22">Localizer</text><path class="tickm" d="M30 168H330M60 162v12M120 162v12M240 162v12M300 162v12"/>
+   <text class="dim" text-anchor="middle" x="60" y="190">150 µA</text><text class="dim" text-anchor="middle" x="300" y="190">150 µA</text><text class="t90" text-anchor="middle" x="62" y="96">90 Hz</text><text class="t150" text-anchor="middle" x="298" y="96">150 Hz</text>`,
+   pos:u=>[180+u/150*120,168],inv:p=>(p.x-180)/120*150},
+ gp:{svg:`<path class="w90" d="M50 172L300 98V40Z"/><path class="w150" d="M50 172L300 98V156Z"/><path class="path" d="M50 172L336 87"/><path class="gnd" d="M20 172H340M50 172V128"/>
+   <text class="dim" x="24" y="120">GP mast</text><path class="tickm" d="M300 30V166M294 40h12M294 69h12M294 127h12M294 156h12"/><text class="dim" x="311" y="44">150 µA</text><text class="dim" x="311" y="160">150 µA</text>
+   <text class="t90" x="180" y="60" text-anchor="middle">90 Hz</text><text class="t150" x="236" y="190" text-anchor="middle">150 Hz</text>`,
+   pos:u=>[300,98+u/150*58],inv:p=>(p.y-98)/58*150}};
+
+const linkers={};
+function buildLink(id){
+  const c=LINKS[id],p='link-'+id,el=document.createElement('article'); el.className='card link'; el.id=p; calcById[p]=c;
+  el.innerHTML=head(c.title,p)+(c.scene?`<div class="scene"><svg viewBox="0 0 360 200">${SCENES[c.scene].svg}<g class="mk" tabindex="0" role="slider" aria-label="${c.title}: current in microamps" aria-valuemin="-200" aria-valuemax="200" aria-valuenow="0"><circle class="hit" r="30"/><circle class="halo" r="17"/><circle class="dot" r="9"/></g></svg></div>
+    <div class="state"><p aria-live="polite"></p><button type="button" class="btn" data-flip>Switch side</button></div>`:'')
+   +`<div class="fields">${c.fields.map(f=>fieldHTML(p,f)).join('')}</div>`
+   +(c.refs.length?`<div class="refs"><div class="fields">${c.refs.map(f=>fieldHTML(p,f)).join('')}</div></div>`:'')+`<p class="msg" role="alert"></p><p class="note"></p>`;
+  const inp=k=>$(`[data-k="${k}"]`,el), byK=Object.fromEntries(c.fields.map(f=>[f.k,f])), mk=$('.mk',el);
+  let src=null,base=null;
+  function refs(){const r={};let err='';c.refs.forEach(f=>{const v=num(inp(f.k).value);r[f.k]=v;if(v!==null&&!f.ok(v)){r[f.k]=null;err=err||f.err;}if(f.req&&r[f.k]===null)err=err||`Enter the ${f.label.toLowerCase()}.`;});return[r,err];}
+  function run(){
+    const[r,refErr]=refs(); let msg=refErr,note=''; base=null;
+    const v=src?num(inp(src).value):null;
+    const blocked=c.refs.some(f=>f.req&&r[f.k]===null);
+    if(v!==null&&!blocked){ const b=isNaN(v)?NaN:byK[src].to(v,r);
+      if(b===null) msg=msg||c.missing; else if(!isFinite(b)) msg=`Check the ${byK[src].label.toLowerCase()} value.`; else base=b; }
+    c.fields.forEach(f=>{ const i=inp(f.k),box=i.closest('.field'); box.classList.toggle('src',f.k===src&&v!==null);
+      if(f.k===src) return; let t='';
+      if(base!==null){const o=f.from(base,r); if(o===null) note=c.missing; else t=f.fmt(o);}
+      if(i.value!==t){i.value=t; if(!still&&t&&!mk?.classList.contains('drag')) i.animate([{opacity:.2,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});} });
+    if(base!==null&&c.edge&&Math.abs(base)>c.edge+.005) note=`Past the sector edge (${c.edge}% DDM, 150 µA), so the straight-line conversion may not hold. `+note;
+    $('.msg',el).textContent=msg; $('.note',el).textContent=note;
+    if(c.scene){ const u=base===null?0:c.uA(base), [x,y]=SCENES[c.scene].pos(Math.max(-185,Math.min(185,u)));
+      mk.style.transform=`translate(${x}px,${y}px)`; mk.setAttribute('aria-valuenow',Math.round(u));
+      const sc=$('.scene',el); sc.classList.toggle('side150',base>.005); sc.classList.toggle('side90',base<-.005);
+      $('.state p',el).textContent=base===null?'Type in any box, or drag the marker. The others follow.':c.say(base); $('[data-flip]',el).disabled=base===null; }
   }
-  fill('llzLimitsTableBodyLimits', llzData[cat]);
-  fill('gpLimitsTableBodyLimits', gpData[cat]);
+  function set(k,t){src=k;inp(k).value=t;run();}
+  el.addEventListener('input',e=>{const k=e.target.dataset.k; if(byK[k]) src=k; run();});
+  if(c.scene){
+    $('[data-flip]',el).onclick=()=>{ if(base===null)return; const f=byK[src],i=inp(src);
+      if(f.signed&&src!=='dist'||id==='llz'){flipSign(i);run();} else set(src,f.fmt(f.from(-base,refs()[0]))); };
+    const svg=$('svg',el), at=e=>{const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return Math.max(-185,Math.min(185,SCENES[c.scene].inv(q)));};
+    let on=false;
+    mk.addEventListener('pointerdown',e=>{on=true;mk.setPointerCapture(e.pointerId);mk.classList.add('drag');e.preventDefault();mk.focus({preventScroll:true});});
+    mk.addEventListener('pointermove',e=>{if(on)set('cur',fix(at(e),0));});
+    ['pointerup','pointercancel'].forEach(t=>mk.addEventListener(t,()=>{on=false;mk.classList.remove('drag');}));
+    mk.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowDown:id==='gp'?1:-1,ArrowLeft:-1,ArrowUp:id==='gp'?-1:1}[e.key];if(!d)return;e.preventDefault();
+      const u=(base===null?0:c.uA(base))+d*(e.shiftKey?10:1);set('cur',fix(Math.max(-185,Math.min(185,u)),0));});
+  }
+  linkers[id]={run,reset(){src=null;$$('input',el).forEach(i=>i.value=i.dataset.def);if(c.start)set(...c.start);else run();}};
+  if(c.start) set(...c.start); else run();
+  return el;
 }
+function flipSign(i){const s=i.value.trim().replace(/[−–]/g,'-');i.value=s.startsWith('-')?s.slice(1):'-'+s;}
 
-/* ── UTILS ── */
-function resetValues() {
-  document.querySelectorAll('input[type="number"],input[type="text"]').forEach(i => { if (i.id !== 'angleAssign') i.value = ''; });
-  document.querySelectorAll('.rv').forEach(o => o.textContent = '—');
-  ['a1-height','a1-slot','a2-height','a2-slot','a3-height','a3-slot'].forEach(id => { const e = document.getElementById(id); if(e) e.textContent = '—'; });
+/* ══════════ BUILD PAGES ══════════ */
+const TABS=['llz','gp','general','limits'];
+function chipsFor(list){return `<div class="chips">${list.map(([id,t],i)=>`<button type="button" data-go="${id}" class="${i?'':'on'}">${t}</button>`).join('')}</div>`;}
+const acts=`<div class="acts"><button type="button" class="btn" data-reset>Clear this tab</button><button type="button" class="btn" data-print>Print</button></div>`;
+function build(){
+  for(const t of['llz','gp']){ const cs=CALCS.filter(c=>c.tab===t),s=$('#'+t);
+    s.innerHTML=chipsFor(cs.map(c=>[t+'-'+c.id,c.chip]))+'<div class="grid"></div>'+acts; cs.forEach(c=>$('.grid',s).append(buildCalc(c))); }
+  const g=$('#general'),ids=Object.keys(LINKS); g.innerHTML=chipsFor(ids.map(i=>['link-'+i,LINKS[i].chip]))+'<div class="grid"></div>'+acts; ids.forEach(i=>$('.grid',g).append(buildLink(i)));
+  $('#limits').innerHTML=`<div class="sticky ctl">${segHTML('side',[['llz','Localizer'],['gp','Glide path']],'llz')}${segHTML('cat',CATS,cat)}</div><div class="lim" id="limList"></div><div class="acts"><button type="button" class="btn" data-print>Print</button></div>`;
+  renderCat();
 }
-function printPage() { window.print(); }
+let cur=-1;
+function openTab(name){
+  const i=TABS.indexOf(name); if(i===cur) return scrollTo({top:0});
+  $$('.tab').forEach(t=>{t.hidden=t.id!==name;t.classList.remove('in');});
+  const el=$('#'+name); el.style.setProperty('--dir',i>cur?1:-1); void el.offsetWidth; el.classList.add('in');
+  $$('#nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===name));
+  $('#nav').style.setProperty('--i',i); cur=i; scrollTo({top:0,behavior:'instant'}); spy();
+}
+/* Highlight the chip for the card in view */
+let tick=false,hold=0;
+function spy(){ tick=false; const t=$('.tab:not([hidden])'),ch=t&&$('.chips',t); if(!ch||Date.now()<hold) return;
+  let best=null; $$('.card',t).forEach(c=>{const y=c.getBoundingClientRect().top;if(y<190&&(!best||y>best.getBoundingClientRect().top+4)) best=c;}); best=best||$('.card',t); markChip(ch,best.id); }
+function markChip(ch,id){ $$('button',ch).forEach(b=>{const on=b.dataset.go===id; if(on&&!b.classList.contains('on')) ch.scrollTo({left:b.offsetLeft-ch.clientWidth/2+b.clientWidth/2,behavior:still?'auto':'smooth'}); b.classList.toggle('on',on);}); }
+addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(spy);}},{passive:true});
 
-/* ── INIT ── */
-window.addEventListener('DOMContentLoaded', () => {
-  filterCategory(); filterCategoryGP(); filterCategoryLimits();
+/* ══════════ SHEETS AND THEMES ══════════ */
+const sheet=$('#sheet');
+function openSheet(title,html){sheet.innerHTML=`<h2 id="sheetTitle">${title}</h2>${html}<button type="button" class="btn main" data-close>Close</button>`;sheet.showModal();}
+sheet.addEventListener('click',e=>{ if(e.target===sheet||e.target.closest('[data-close]')) return sheet.close();
+  const t=e.target.closest('[data-theme-id]'),d=e.target.closest('[data-dev]');
+  if(t) setTheme(t.dataset.themeId,e);
+  if(d){activeDevice=d.dataset.dev;$('#devName').textContent=cfg().name;CALCS.forEach(c=>c.run&&c.run());sheet.close();} });
+$('#themeBtn').onclick=()=>openSheet('Colour theme',`<div class="opts">${Object.entries(THEMES).map(([k,[n,s]])=>`<button type="button" class="opt" data-theme-id="${k}" aria-pressed="${k===document.documentElement.dataset.theme}"><span class="sw" data-theme="${k}"></span><span>${n}<small>${s}</small></span></button>`).join('')}</div>`);
+$('#devBtn').onclick=()=>openSheet('Equipment',`<div class="opts">${Object.entries(DEVICES).map(([k,d])=>`<button type="button" class="opt" data-dev="${k}" aria-pressed="${k===activeDevice}" ${d.available?'':'disabled'}><span>${d.name}<small>${d.available?d.info:d.info+'. Coming soon'}</small></span></button>`).join('')}</div><p class="note" style="margin:0 0 14px">General and Limits work the same for every device.</p>`);
+function applyTheme(id){ document.documentElement.dataset.theme=id; $('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--base').trim();
+  $$('[data-theme-id]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeId===id)); }
+function setTheme(id,e){ try{localStorage.setItem('ils-theme',id);}catch{}
+  const r=document.documentElement.style; r.setProperty('--vx',(e.clientX||innerWidth/2)+'px'); r.setProperty('--vy',(e.clientY||innerHeight)+'px');
+  if(document.startViewTransition&&!still) document.startViewTransition(()=>applyTheme(id)); else applyTheme(id); }
+
+/* ══════════ EVENTS ══════════ */
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openTab(b.dataset.tab);});
+$('main').addEventListener('click',e=>{
+  const q=s=>e.target.closest(s); let b;
+  if(b=q('[data-pm]')){const i=$('input',b.parentNode);flipSign(i);i.dispatchEvent(new Event('input',{bubbles:true}));if(num(i.value)===null)i.focus();}
+  else if(b=q('[data-fx]')){const c=calcById[b.dataset.fx];openSheet(c.title,c.formula.map(f=>`<p class="fm">${f}</p>`).join('')+'<div style="height:8px"></div>');}
+  else if(b=q('[data-go]')){hold=Date.now()+700;markChip(b.parentNode,b.dataset.go);$('#'+b.dataset.go).scrollIntoView({behavior:still?'auto':'smooth'});}
+  else if(b=q('.seg button')){const s=b.parentNode;
+    if(s.dataset.seg==='cat'){cat=b.dataset.v;renderCat();}
+    else if(s.dataset.seg==='side'){limSide=b.dataset.v;setSeg(s,limSide);renderCat();}
+    else{setSeg(s,b.dataset.v);s.dispatchEvent(new Event('change',{bubbles:true}));}}
+  else if(q('[data-print]')) print();
+  else if(b=q('[data-reset]')){const t=q('.tab');
+    if(t.id==='general') Object.values(linkers).forEach(l=>l.reset());
+    else{$$('input',t).forEach(i=>i.value=i.dataset.def);CALCS.forEach(c=>c.tab===t.id&&c.run&&c.run());}
+    scrollTo({top:0,behavior:still?'auto':'smooth'});}
 });
+$('main').addEventListener('focusin',e=>{if(e.target.matches('input'))e.target.select();});
+$('main').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input'))e.target.blur();});
+$('#loginForm').addEventListener('submit',e=>{e.preventDefault();
+  if($('#username').value===LOGIN.user&&$('#password').value===LOGIN.pass){document.activeElement?.blur();$('#login').hidden=true;$('#app').hidden=false;openTab('llz');}
+  else $('#loginMsg').textContent='Username or password is wrong. Try again.';});
+
+/* Runway seen from the approach, lights running in towards the threshold */
+$('#approach').innerHTML=`<defs><linearGradient id="g90" x1="0" y1="0" x2="0" y2="1"><stop class="s90" stop-opacity=".75"/><stop offset="1" class="s90" stop-opacity=".04"/></linearGradient><linearGradient id="g150" x1="0" y1="0" x2="0" y2="1"><stop class="s150" stop-opacity=".75"/><stop offset="1" class="s150" stop-opacity=".04"/></linearGradient></defs>
+<path class="beam90" d="M180 62L20 250H180Z"/><path class="beam150" d="M180 62L340 250H180Z"/><path class="rwy" d="M173 66H187L222 150H138Z"/>
+${[0,1,2,3,4,5].map(i=>{const t=(i/5)**1.6,y=68+t*80,w=8+t*36,r=.8+t*1.5;return`<circle class="edge" cx="${180-w}" cy="${y}" r="${r}"/><circle class="edge" cx="${180+w}" cy="${y}" r="${r}"/>`;}).join('')}
+${[-36,-24,-12,0,12,24,36].map(x=>`<circle cx="${180+x}" cy="152" r="2.2" fill="#6df0a0"/>`).join('')}
+${[0,1,2,3].map(i=>`<circle cx="${98+i*9}" cy="132" r="2.6" fill="${i<2?'#fff':'#ff5a4d'}"/>`).join('')}
+${[0,1,2,3,4,5].map(i=>`<circle class="lt rabbit" cx="180" cy="${162+i*10+i*i*.6}" r="${2+i*.45}" style="animation-delay:${(5-i)*.09-1.8}s"/>`).join('')}`;
+
+let saved=null; try{saved=localStorage.getItem('ils-theme');}catch{}
+build();
+applyTheme(THEMES[saved]?saved:matchMedia('(prefers-color-scheme: light)').matches?'daylight':'dusk');
 </script>
 </body>
 </html>
