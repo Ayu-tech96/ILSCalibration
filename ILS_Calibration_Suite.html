@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dusk">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#211d42"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>ILS Calibration Suite - AAI</title>
+<!-- B612 was drawn for cockpit displays. Loaded without blocking, so the app still opens with no signal. -->
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<style>
+/* ───────── THEMES: copy a block, rename it, add it to THEMES in the script ───────── */
+:root,[data-theme="dusk"]{
+  --base:#211d42;--b1:#6d4796;--b2:#b5593f;--b3:#2b5a9e;
+  --ink:#f6f2ff;--ink2:#c6bfe3;--accent:#ffb199;--on-accent:#34130a;
+  --glass:rgba(255,255,255,.09);--line:rgba(255,255,255,.17);--bar:rgba(38,32,74,.9);--sheet:#2d2856;
+  --well:rgba(14,10,36,.42);--sd:rgba(8,4,26,.55);--sl:rgba(255,255,255,.09);
+  --hz90:#ffd166;--hz150:#7cb8ff;--bad:#ff9d9d;color-scheme:dark}
+[data-theme="daylight"]{
+  --base:#dfe8f2;--b1:#a8cbf0;--b2:#ffe2ad;--b3:#c6d3fb;
+  --ink:#0f2138;--ink2:#40566f;--accent:#0f4fb3;--on-accent:#fff;
+  --glass:rgba(255,255,255,.62);--line:rgba(255,255,255,.95);--bar:rgba(240,246,252,.92);--sheet:#eef4fa;
+  --well:rgba(214,226,239,.75);--sd:rgba(72,100,134,.34);--sl:rgba(255,255,255,.95);
+  --hz90:#8f5b00;--hz150:#0f4fb3;--bad:#a81d2c;color-scheme:light}
+[data-theme="monsoon"]{
+  --base:#16313c;--b1:#2c7a84;--b2:#4c5f99;--b3:#1d6a57;
+  --ink:#ecfafb;--ink2:#a9cdd2;--accent:#86e6df;--on-accent:#06302f;
+  --glass:rgba(255,255,255,.08);--line:rgba(255,255,255,.15);--bar:rgba(20,48,58,.9);--sheet:#1e414d;
+  --well:rgba(4,20,26,.42);--sd:rgba(1,14,19,.55);--sl:rgba(255,255,255,.07);
+  --hz90:#ffd166;--hz150:#8cc4ff;--bad:#ffa3a3;color-scheme:dark}
+[data-theme="cockpit"]{
+  --base:#2a2724;--b1:#6b4a26;--b2:#46515a;--b3:#75391d;
+  --ink:#fff6e8;--ink2:#d2c3ab;--accent:#ffbe3d;--on-accent:#332000;
+  --glass:rgba(255,255,255,.07);--line:rgba(255,235,205,.15);--bar:rgba(44,40,36,.9);--sheet:#3a3530;
+  --well:rgba(12,10,8,.44);--sd:rgba(6,4,2,.55);--sl:rgba(255,240,215,.07);
+  --hz90:#ffd166;--hz150:#8fc1f5;--bad:#ffa08f;color-scheme:dark}
+[data-theme="radar"]{
+  --base:#103226;--b1:#22724f;--b2:#125a5e;--b3:#55742a;
+  --ink:#eafcf1;--ink2:#a6d1b8;--accent:#9af0b4;--on-accent:#07301a;
+  --glass:rgba(255,255,255,.07);--line:rgba(200,255,220,.15);--bar:rgba(16,48,37,.9);--sheet:#1a4535;
+  --well:rgba(2,20,13,.44);--sd:rgba(1,14,8,.55);--sl:rgba(220,255,235,.07);
+  --hz90:#ffd96b;--hz150:#8cc9ff;--bad:#ffaaa0;color-scheme:dark}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--sans:'B612',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--mono:'B612 Mono',ui-monospace,Menlo,Consolas,monospace;
+  --top:calc(56px + env(safe-area-inset-top));--navh:calc(68px + env(safe-area-inset-bottom));--spring:cubic-bezier(.34,1.45,.5,1)}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;background:var(--base)}
+body{font:400 15px/1.5 var(--sans);color:var(--ink);min-height:100vh;min-height:100dvh;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg{display:block}
+
+/* Sky behind the glass: gradients, not blur filters, so budget phones stay smooth */
+.sky{position:fixed;inset:-25%;z-index:-1;pointer-events:none;
+  background:radial-gradient(38% 34% at 26% 26%,var(--b1),transparent 72%),radial-gradient(34% 30% at 78% 46%,var(--b2),transparent 72%),radial-gradient(44% 34% at 36% 80%,var(--b3),transparent 72%);
+  animation:drift 44s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(5%,-4%,0) rotate(7deg)}}
+
+/* ───────── LOGIN ───────── */
+#login{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;max-width:440px;margin:auto;padding:env(safe-area-inset-top) 18px 24px}
+#login svg{width:100%;margin-bottom:-12px}
+.login-card{position:relative;padding:24px 20px;border-radius:26px;background:var(--bar);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 24px 50px var(--sd)}
+.login-card h1{font-size:23px;line-height:1.2}
+.login-card>p{color:var(--ink2);font-size:14px;margin:4px 0 18px}
+.login-card .field{margin-bottom:14px}
+.rwy{fill:var(--sd)}.lt{fill:#fff}.edge{fill:#ffe9b8}
+.rabbit{animation:rabbit 1.8s linear infinite}
+@keyframes rabbit{0%,14%{opacity:1}30%,100%{opacity:.25}}
+.beam90{fill:url(#g90)}.beam150{fill:url(#g150)}
+.s90{stop-color:var(--hz90)}.s150{stop-color:var(--hz150)}
+
+/* ───────── SHELL ───────── */
+header{position:sticky;top:0;z-index:20;height:var(--top);padding:env(safe-area-inset-top) 12px 0 16px;display:flex;align-items:center;gap:8px;background:var(--bar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+header strong{font-size:16px;margin-right:auto;white-space:nowrap}
+.hbtn{min-height:44px;min-width:44px;padding:0 13px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:700;background:var(--glass);border:1px solid var(--line);transition:transform .15s}
+.hbtn:active,.btn:active,.pm:active{transform:scale(.94)}
+.swatch{width:20px;height:20px;border-radius:50%;background:conic-gradient(var(--b1),var(--b2),var(--accent),var(--b3),var(--b1));border:2px solid var(--ink)}
+main{padding:0 12px calc(var(--navh) + 24px);max-width:1180px;margin:auto}
+nav{position:fixed;z-index:20;left:0;right:0;bottom:0;height:var(--navh);padding:6px 8px env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,1fr);background:var(--bar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+nav button{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--ink2);height:56px;transition:color .25s}
+nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-selected=true]{color:var(--on-accent);font-weight:700}
+.pill{position:absolute;top:6px;left:8px;width:calc((100% - 16px)/4);height:56px;padding:0 4px;transform:translateX(calc(var(--i,0)*100%));transition:transform .5s var(--spring)}
+.pill::before{content:'';display:block;height:100%;border-radius:18px;background:var(--accent);box-shadow:0 6px 18px var(--sd)}
+
+.tab.in{animation:slide .32s cubic-bezier(.2,.8,.3,1)}
+@keyframes slide{from{opacity:0;transform:translateX(calc(var(--dir,1)*34px))}}
+.chips{position:sticky;top:var(--top);z-index:10;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 12px;padding:10px 12px;background:var(--bar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:40px;padding:0 15px;border-radius:20px;font-size:14px;background:var(--glass);border:1px solid var(--line);color:var(--ink2);transition:background .25s,color .25s}
+.chips button.on{background:var(--ink);color:var(--base);font-weight:700}
+.grid{display:grid;gap:14px;align-items:start}
+.span{grid-column:1/-1}
+
+/* ───────── GLASS CARD + SOFT INSET FIELDS ───────── */
+.card{scroll-margin-top:calc(var(--top) + 74px);min-width:0;padding:18px 16px;border-radius:24px;background:linear-gradient(150deg,var(--glass),transparent 140%),var(--glass);border:1px solid var(--line);box-shadow:0 12px 30px -12px var(--sd)}
+.card-h{display:flex;align-items:flex-start;gap:8px;margin-bottom:12px}
+.card-h h2{font-size:18px;line-height:1.3;flex:1;padding-top:5px;text-wrap:balance}
+.fx{flex:none;height:44px;margin:-4px -6px 0 0;padding:0 10px;font-size:13px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.field.wide{grid-column:1/-1}
+.field label{font-size:13.5px;line-height:1.35;color:var(--ink2);margin-bottom:6px}
+.box{display:flex;align-items:center;border-radius:15px;background:var(--well);box-shadow:inset 3px 3px 8px var(--sd),inset -2px -2px 6px var(--sl);transition:box-shadow .2s}
+.box:focus-within{box-shadow:inset 3px 3px 8px var(--sd),0 0 0 2.5px var(--accent)}
+.box input{flex:1;min-width:0;width:100%;height:50px;padding:0 4px 0 13px;font:400 17px var(--mono);color:var(--ink);background:none;border:0;outline:0}
+.box input::placeholder{color:var(--ink2);opacity:.62}
+.unit{flex:none;padding-right:12px;font-size:13px;color:var(--ink2)}
+.pm{flex:none;width:44px;height:44px;margin-right:3px;border-radius:12px;font-size:19px;color:var(--accent);background:var(--glass)}
+.pm + .x{display:none}
+
+.outs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.out{padding:11px 13px;border-radius:16px;background:var(--glass);border:1px solid var(--line);min-width:0}
+.out.wide{grid-column:1/-1}
+.out span{display:block;font-size:13px;line-height:1.35;color:var(--ink2)}
+.out b{display:block;font:700 19px/1.35 var(--mono);overflow-wrap:anywhere}
+.out.wide b{font-size:23px}
+.msg{font-size:14px;margin-top:10px;color:var(--bad)}
+.msg:empty{display:none}.note{font-size:13.5px;color:var(--ink2);margin-top:10px}.note:empty{display:none}
+
+.seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border-radius:16px;background:var(--well);box-shadow:inset 3px 3px 8px var(--sd),inset -2px -2px 6px var(--sl)}
+.seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n));border-radius:12px;background:var(--accent);transform:translateX(calc(var(--i,0)*100%));transition:transform .42s var(--spring)}
+.seg button{position:relative;min-height:44px;font-size:14px;color:var(--ink2);transition:color .2s}
+.seg button[aria-pressed=true]{color:var(--on-accent);font-weight:700}
+.fields+.seg{margin-top:12px}
+
+/* ───────── LINKED CONVERTERS ───────── */
+.scene{border-radius:18px;background:var(--well);box-shadow:inset 3px 3px 10px var(--sd),inset -2px -2px 6px var(--sl);margin-bottom:14px;overflow:hidden}
+.scene svg{width:100%;height:auto;max-height:290px}
+.w90{fill:var(--hz90);opacity:.3;transition:opacity .3s}.w150{fill:var(--hz150);opacity:.3;transition:opacity .3s}
+.side90 .w90,.side150 .w150{opacity:.62}
+.path{stroke:var(--ink);stroke-width:1.6;stroke-dasharray:7 5;fill:none}
+.gnd{stroke:var(--ink2);stroke-width:2;stroke-linecap:round}.strip{fill:var(--ink2);opacity:.45}
+.tickm{stroke:var(--ink2);stroke-width:1.4}
+.scene text{fill:var(--ink);font:400 12px var(--sans)}.scene .dim{fill:var(--ink2);font-size:11px}
+.scene .t90{fill:var(--hz90);font-weight:700}.scene .t150{fill:var(--hz150);font-weight:700}
+.mk{cursor:grab;touch-action:none;transition:transform .55s var(--spring);outline:0}
+.mk.drag{transition:none;cursor:grabbing}
+.mk .halo{fill:var(--accent);opacity:.24;transform-box:fill-box;transform-origin:center;transition:transform .2s}
+.mk.drag .halo,.mk:focus-visible .halo{transform:scale(1.35)}
+.mk .dot{fill:var(--accent);stroke:var(--base);stroke-width:2.5}.mk .hit{fill:transparent}
+.state{display:flex;align-items:center;gap:10px;margin-bottom:14px;min-height:46px}
+.state p{flex:1;font-size:14px;line-height:1.4}
+.btn{min-height:46px;padding:0 16px;border-radius:15px;font-weight:700;font-size:14px;background:var(--glass);border:1px solid var(--line);box-shadow:3px 3px 9px var(--sd),-1px -1px 5px var(--sl);transition:transform .15s}
+.btn.main{background:var(--accent);color:var(--on-accent);border-color:transparent;width:100%;min-height:52px;font-size:16px}
+.btn:disabled{opacity:.5}
+.link .field.src .box{box-shadow:inset 3px 3px 8px var(--sd),0 0 0 2.5px var(--accent)}
+.link .field.src label::after{content:' (entered)';color:var(--accent)}
+.refs{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+
+/* ───────── ANTENNA MAST ───────── */
+.mast{display:grid;grid-template-columns:86px 1fr;gap:12px;margin-top:14px}
+.mast svg{width:100%;height:100%;min-height:210px;border-radius:16px;background:var(--well)}
+.mast .el{transition:transform .7s var(--spring)}
+.mast .el rect{fill:var(--accent)}.mast .gh{fill:none;stroke:var(--ink2);stroke-dasharray:3 3}
+.ants{display:grid;gap:8px}
+.dir{font:700 14px var(--sans);color:var(--accent)}
+
+/* ───────── LIMITS ───────── */
+.lim{display:grid;gap:10px;margin-top:14px}
+.lim div{padding:13px 15px;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
+.lim h3{font-size:14px;font-weight:400;color:var(--ink2)}
+.lim .v{font-size:16.5px;font-weight:700;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+.lim .a,.lim .r{font-size:14px;margin-top:5px}.lim .a{color:var(--accent);font-weight:700}.lim .r{color:var(--ink2)}
+.ctl{display:grid;gap:10px}
+.sticky{position:sticky;top:var(--top);z-index:10;margin:0 -12px;padding:12px;background:var(--bar);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+
+.acts{display:flex;gap:10px;margin-top:18px}.acts .btn{flex:1}
+.credit{text-align:center;font-size:13px;color:var(--ink2);margin-top:22px}
+
+/* ───────── BOTTOM SHEET ───────── */
+dialog{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;max-height:82vh;overflow:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom));border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;background:var(--sheet);color:var(--ink)}
+dialog[open]{animation:up .42s cubic-bezier(.2,1.1,.3,1)}
+@keyframes up{from{transform:translateY(100%)}}
+dialog::backdrop{background:rgba(5,6,16,.55)}
+dialog h2{font-size:19px;margin-bottom:12px}
+dialog .fm{font:400 15px/1.6 var(--mono);padding:12px 14px;border-radius:14px;background:var(--well);margin-bottom:8px;overflow-wrap:anywhere}
+.opts{display:grid;gap:9px;margin-bottom:14px}
+.opt{display:flex;align-items:center;gap:13px;width:100%;min-height:60px;padding:9px 14px;text-align:left;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
+.opt[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--accent)}
+.opt:disabled{opacity:.62;cursor:default}
+.opt small{display:block;font-size:13px;color:var(--ink2)}
+.opt .sw{width:40px;height:40px;border-radius:13px;flex:none;background:radial-gradient(circle at 25% 25%,var(--b1),transparent 65%),radial-gradient(circle at 80% 70%,var(--b2),transparent 65%),var(--base);display:grid;place-items:center;border:1px solid var(--line)}
+.opt .sw::after{content:'';width:15px;height:15px;border-radius:50%;background:var(--accent)}
+
+/* Theme change opens out from the point you tapped */
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:reveal .6s cubic-bezier(.3,.7,.2,1);mix-blend-mode:normal}
+@keyframes reveal{from{clip-path:circle(0 at var(--vx,50%) var(--vy,100%))}to{clip-path:circle(150vmax at var(--vx,50%) var(--vy,100%))}}
+
+@media(max-width:339px){.fields{grid-template-columns:1fr}}
+@media(min-width:700px){.grid{grid-template-columns:1fr 1fr}.lim{grid-template-columns:1fr 1fr}.ctl{grid-template-columns:1fr 1fr}.scene svg{max-height:250px}}
+@media(min-width:900px){
+  main{padding:0 24px 40px 128px}
+  .chips,.sticky{margin:0 -12px}
+  nav{top:var(--top);right:auto;bottom:0;width:104px;height:auto;grid-template-columns:1fr;grid-auto-rows:72px;align-content:start;padding:12px 8px;border:0;border-right:1px solid var(--line)}
+  nav button{height:72px}
+  .pill{top:12px;width:calc(100% - 16px);height:72px;padding:0;transform:translateY(calc(var(--i,0)*100%))}
+  dialog{inset:0;margin:auto;height:fit-content;border-radius:28px;border-bottom:1px solid var(--line)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-new(root){animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{
+  :root{--base:#fff!important;--ink:#000!important;--ink2:#333!important;--glass:#fff!important;--well:#fff!important;--line:#999!important;--accent:#000!important;--on-accent:#fff!important;--sd:transparent!important;--sl:transparent!important;--hz90:#8f5b00!important;--hz150:#0f4fb3!important}
+  .sky,nav,header .hbtn,.chips,.acts,.fx,.pm,.state .btn{display:none!important}
+  header,.sticky{position:static;background:none}main{padding:0}.card,.lim div{break-inside:avoid}.box{border:1px solid #999}
+  .seg i{display:none}.seg button{color:#999}.seg button[aria-pressed=true]{color:#000;text-decoration:underline}
+}
+</style>
+</head>
+<body>
+<div class="sky"></div>
+
+<!-- LOGIN -->
+<div id="login">
+  <svg viewBox="0 0 360 250" aria-hidden="true" id="approach"></svg>
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <h1>ILS Calibration Suite</h1>
+    <p>RCDU, Airports Authority of India</p>
+    <div class="field"><label for="username">Username</label><div class="box"><input type="text" id="username" autocapitalize="none" autocorrect="off" spellcheck="false"/></div></div>
+    <div class="field"><label for="password">Password</label><div class="box"><input type="password" id="password"/></div></div>
+    <button class="btn main">Log in</button>
+    <p class="msg" id="loginMsg" role="alert"></p>
+  </form>
+</div>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header>
+    <strong>ILS Calibration</strong>
+    <button class="hbtn" id="devBtn" aria-label="Choose equipment"><span id="devName">RTS</span><svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg></button>
+    <button class="hbtn" id="themeBtn" aria-label="Change colour theme"><span class="swatch"></span></button>
+  </header>
+  <main>
+    <section class="tab" id="llz" hidden></section>
+    <section class="tab" id="gp" hidden></section>
+    <section class="tab" id="general" hidden></section>
+    <section class="tab" id="limits" hidden></section>
+    <p class="credit">By Ayush Kaushik, MGR (CNS), AAI</p>
+  </main>
+  <nav id="nav" role="tablist" aria-label="Sections">
+    <span class="pill"></span>
+    <button role="tab" data-tab="llz"><svg viewBox="0 0 24 24"><path d="M12 3L4 21M12 3l8 18M12 9v2M12 14v2M12 19v2"/></svg>Localizer</button>
+    <button role="tab" data-tab="gp"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V8M5 20L21 7M3 8h4M3 12h4"/></svg>Glide path</button>
+    <button role="tab" data-tab="general"><svg viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>General</button>
+    <button role="tab" data-tab="limits"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Limits</button>
+  </nav>
+</div>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+
+<script>
+/* ══════════ SETTINGS ══════════ */
+/* Add a device: fill in llz and gp, set available:true. All calibration maths reads from here. */
+const DEVICES = {
+  rts:{name:'RTS',info:'ILS, current equipment',available:true,
+    llz:{courseWidthConstant:106.68,sboMulDefault:20,clearanceRef:160},
+    gp:{antennaHeightFactor:5/0.02,antennaSlotFactor:2/0.02,lowerDDMFactor:0.25,upperDDMFactor:0.00125,clearanceCurrentFixed:190}},
+  nm7000:{name:'NM 7000',info:'ILS, NORMARC',available:false},
+  shf:{name:'SHF 101/102',info:'ILS, SHF',available:false},
+  nm7001:{name:'NORMARC 7001',info:'ILS, next generation',available:false},
+};
+let activeDevice='rts';
+const cfg=()=>DEVICES[activeDevice];
+
+/* Constants for the General tab (same for every device) */
+const K={llzDdmPerM:0.145, llzUaPerDdm:150/15.5, gpDdmPerDeg:8.75/0.36, gpUaPerDdm:75/8.75, gpSector:0.24};
+
+const LOGIN={user:'',pass:''};   // NOTE: visible to anyone who opens this file, not real security
+
+const THEMES={dusk:['Dusk','Low light'],daylight:['Daylight','Easiest to read in sun'],monsoon:['Monsoon','Cool teal'],cockpit:['Cockpit','Amber on graphite'],radar:['Radar','Green scope']};
+
+/* ══════════ HELPERS ══════════ */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+/* blank -> null, not a number -> NaN. Accepts 3,000 and a typed minus sign. */
+function num(s){
+  s=String(s).trim().replace(/[−–]/g,'-');
+  if(s===''||s==='-') return null;
+  if(/^-?\d{1,3}(,\d{2,3})+(\.\d+)?$/.test(s)) s=s.replace(/,/g,'');
+  return /^-?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)?Number(s):NaN;
+}
+const fix=(v,n)=>{const t=v.toFixed(n);return Number(t)===0?(0).toFixed(n):t;};
+const small=v=>v!==0&&Math.abs(v)<0.01?String(Number(v.toPrecision(5))):fix(v,4);
+function setText(el,t){ if(el.textContent===t) return; el.textContent=t;
+  if(!still&&el.animate) el.animate([{opacity:.2,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.3,1)'}); }
+
+function fieldHTML(p,f){
+  const id=p+'-'+f.k, inLabel=f.signed&&!f.wide&&f.unit;   // narrow boxes: unit goes in the label so long values fit
+  return `<div class="field ${f.wide?'wide':''}" data-f="${f.k}"><label for="${id}">${f.label}${inLabel?`, ${f.unit}`:''}</label><div class="box">
+    <input id="${id}" data-k="${f.k}" data-def="${f.def??''}" value="${f.def??''}" placeholder="${f.ph??''}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off"/>
+    ${f.unit&&!inLabel?`<span class="unit">${f.unit}</span>`:''}${f.signed?`<button type="button" class="pm" data-pm aria-label="Change sign of ${f.label}">±</button>`:''}</div></div>`;
+}
+const segHTML=(name,opts,on)=>`<div class="seg" data-seg="${name}" style="--n:${opts.length};--i:${opts.findIndex(o=>o[0]===on)}"><i></i>${opts.map(o=>`<button type="button" data-v="${o[0]}" aria-pressed="${o[0]===on}">${o[1]}</button>`).join('')}</div>`;
+function setSeg(seg,v){ const b=$$('button',seg); b.forEach((x,i)=>{const on=x.dataset.v===v;x.setAttribute('aria-pressed',on);if(on)seg.style.setProperty('--i',i);}); }
+const head=(t,fx)=>`<div class="card-h"><h2>${t}</h2>${fx?`<button type="button" class="fx" data-fx="${fx}">Formula</button>`:''}</div>`;
+
+/* ══════════ CALCULATORS ══════════
+   Results update while you type. Throw a string to show it as the error. */
+const need=(ok,msg)=>{ if(!ok) throw msg; };
+const CALCS=[
+ {tab:'llz',id:'width',chip:'Course width',title:'Course width from runway length',
+  fields:[{k:'L',label:'Runway length + LLZ setback',unit:'m',ph:'3000',wide:1}],
+  outs:[{k:'w',label:'Course width',wide:1}],
+  formula:['Course width = 2 × tan⁻¹(106.68 / (runway length + setback))'],
+  calc:v=>{need(v.L>0,'Runway length must be more than 0.');return{w:fix(2*deg(Math.atan(cfg().llz.courseWidthConstant/v.L)),4)+'°'};}},
+ {tab:'llz',id:'sboreq',chip:'SBO required',title:'SBO required',
+  fields:[{k:'s',label:'SBO present',unit:'dBm',signed:1,wide:1},{k:'wm',label:'Width measured',unit:'°'},{k:'wr',label:'Width required',unit:'°'},{k:'m',label:'Multiplier factor',def:DEVICES.rts.llz.sboMulDefault,wide:1}],
+  outs:[{k:'r',label:'SBO required',wide:1}],
+  formula:['SBO required = SBO present + multiplier × log₁₀(width measured / width required)'],
+  calc:v=>{need(v.wm>0&&v.wr>0,'Both widths must be more than 0.');return{r:fix(v.s+v.m*Math.log10(v.wm/v.wr),2)+' dBm'};}},
+ {tab:'llz',id:'comm',chip:'Commissioned',title:'Commissioned course width limit',
+  fields:[{k:'x',label:'Commissioned width',unit:'°'},{k:'y',label:'Variability',unit:'%'}],
+  outs:[{k:'lo',label:'Lowest'},{k:'hi',label:'Highest'}],
+  formula:['Lowest = width / (1 + variability / 100)','Highest = width / (1 − variability / 100)'],
+  calc:v=>{need(v.x>0,'Width must be more than 0.');need(v.y>=0&&v.y<100,'Variability must be from 0 to below 100%.');return{lo:fix(v.x/(1+.01*v.y),2)+'°',hi:fix(v.x/(1-.01*v.y),2)+'°'};}},
+ {tab:'llz',id:'assigned',chip:'Assigned',title:'Assigned course width limit',
+  fields:[{k:'x',label:'Assigned width',unit:'°'},{k:'y',label:'Variability',unit:'%'}],
+  outs:[{k:'lo',label:'Lowest'},{k:'hi',label:'Highest'}],
+  formula:['Lowest = width × (1 − variability / 100)','Highest = width × (1 + variability / 100)'],
+  calc:v=>{need(v.x>0,'Width must be more than 0.');need(v.y>=0&&v.y<100,'Variability must be from 0 to below 100%.');return{lo:fix(v.x*(1-.01*v.y),2)+'°',hi:fix(v.x*(1+.01*v.y),2)+'°'};}},
+ {tab:'llz',id:'walarm',chip:'Width alarm',title:'Course width alarm',
+  fields:[{k:'s',label:'SBO power present',unit:'dBm',signed:1,wide:1},{k:'n',label:'Narrow alarm',unit:'%',opt:1},{k:'w',label:'Wide alarm',unit:'%',opt:1}],
+  outs:[{k:'n',label:'Narrow SBO'},{k:'w',label:'Wide SBO'}],
+  formula:['Narrow SBO = SBO present + 20 × log₁₀(1 / (1 − alarm% / 100))','Wide SBO = SBO present + 20 × log₁₀(1 / (1 + alarm% / 100))'],
+  calc:v=>{need(v.n===null||(v.n>=0&&v.n<100),'Narrow alarm must be from 0 to below 100%.');need(v.w===null||v.w>=0,'Wide alarm cannot be negative.');
+   return{n:v.n===null?'—':fix(20*Math.log10(1/(1-v.n/100))+v.s,2)+' dBm',w:v.w===null?'—':fix(20*Math.log10(1/(1+v.w/100))+v.s,2)+' dBm'};}},
+ {tab:'llz',id:'pos',chip:'Position alarm',title:'Position alarm',cat:'llz'},
+ {tab:'llz',id:'clr',chip:'Clearance',title:'Clearance current alarm',
+  fields:[{k:'p',label:'Present clearance power',unit:'dBm',signed:1,wide:1},{k:'c',label:'Minimum clearance current',unit:'MKA',wide:1}],
+  outs:[{k:'r',label:'Clearance current for alarm',wide:1}],
+  formula:['Clearance = present power + 20 × log₁₀(160 / minimum current)'],
+  calc:v=>{need(v.c>0,'Minimum current must be more than 0.');return{r:fix(v.p+20*Math.log10(cfg().llz.clearanceRef/v.c),2)+' dBm'};}},
+
+ {tab:'gp',id:'ant',chip:'Antenna height',title:'Antenna height',mast:1,
+  fields:[{k:'aa',label:'Assigned angle',unit:'°',def:3},{k:'af',label:'Found angle',unit:'°',ph:'2.98'}],
+  choice:{k:'sym',opts:[['sym','Symmetric width'],['asym','Asymmetric width']]},outs:[],
+  formula:['Difference = assigned − found, rounded down to an even 0.01°','A2 height = 5 cm (2 slots) for each 0.02°','Symmetric: A1 = 0.5 × A2, A3 = 1.5 × A2','Asymmetric: A1 = A3 = A2'],
+  calc:(v,o)=>{ need(v.aa>0&&v.af>0,'Angles must be more than 0.');
+   let h=Math.round((v.aa-v.af)*100); const seen=h; if(h%2) h-=Math.sign(h);
+   const ax=Math.abs(h)/100,H=cfg().gp.antennaHeightFactor*ax,S=cfg().gp.antennaSlotFactor*ax,sym=o==='sym';
+   return{mast:{dir:Math.sign(h),a3:[H*(sym?1.5:1),S*(sym?1.5:1)],a2:[H,S],a1:[H*(sym?.5:1),S*(sym?.5:1)]},
+    note:seen===0?'Found angle matches the assigned angle. No move needed.':h===0?'Difference is only 0.01°, below one 0.02° step. No move needed.':seen!==h?`Difference ${fix(Math.abs(seen)/100,2)}° worked as ${fix(ax,2)}°, the nearest smaller 0.02° step.`:''};}},
+ {tab:'gp',id:'ddms',chip:'Course width',title:'Course width: DDM for each antenna',
+  fields:[{k:'d',label:'Middle antenna DDM',signed:1,ph:'-0.8',wide:1},{k:'wm',label:'Width measured'},{k:'wr',label:'Width required'}],
+  outs:[{k:'l',label:'Lower A1'},{k:'m',label:'Middle A2'},{k:'u9',label:'Upper A3, 90 Hz'},{k:'u15',label:'Upper A3, 150 Hz'}],
+  formula:['Middle A2 = (measured / required) × middle DDM','Lower A1 = A2 × 0.25','Upper A3 = A2 × 0.00125 (150 Hz), opposite sign for 90 Hz'],
+  calc:v=>{need(v.wm>0&&v.wr>0,'Both widths must be more than 0.');const g=cfg().gp,m=v.wm/v.wr*v.d,u=m*g.upperDDMFactor;return{l:fix(m*g.lowerDDMFactor,2),m:fix(m,2),u9:fix(-u,4),u15:fix(u,4)};}},
+ {tab:'gp',id:'galarm',chip:'Width alarm',title:'Course width alarm',
+  fields:[{k:'d',label:'Middle antenna DDM',signed:1,ph:'-0.8',wide:1},{k:'a',label:'Alarm percentage',unit:'%',wide:1}],
+  outs:['l:Lower A1','m:Middle A2','u9:Upper A3 90 Hz','u15:Upper A3 150 Hz'].flatMap(s=>{const[k,l]=s.split(':');return[{k:k+'n',label:l+', narrow'},{k:k+'w',label:l+', wide'}];}),
+  formula:['Narrow A2 = middle DDM / (1 − alarm% / 100)','Wide A2 = middle DDM / (1 + alarm% / 100)','A1 = A2 × 0.25, A3 = A2 × 0.00125'],
+  calc:v=>{need(v.a>=0&&v.a<100,'Alarm percentage must be from 0 to below 100%.');const g=cfg().gp,r={};
+   for(const[s,m]of[['n',v.d/(1-.01*v.a)],['w',v.d/(1+.01*v.a)]]){r['l'+s]=fix(m*g.lowerDDMFactor,2);r['m'+s]=fix(m,2);r['u9'+s]=fix(-m*g.upperDDMFactor,4);r['u15'+s]=fix(m*g.upperDDMFactor,4);}return r;}},
+ {tab:'gp',id:'gang',chip:'Angle alarm',title:'Glide angle alarm',cat:'gp'},
+ {tab:'gp',id:'gclr',chip:'Clearance',title:'Clearance current alarm, A1 and A3',fixed:()=>['Fixed clearance current',cfg().gp.clearanceCurrentFixed+' MKA']},
+];
+const calcById={};
+function buildCalc(c){
+  const p=c.tab+'-'+c.id, el=document.createElement('article'); el.className='card'; el.id=p; calcById[p]=c;
+  c.fx=c.formula;
+  let h=head(c.title,c.formula?p:'');
+  if(c.cat) h+=segHTML('cat',CATS,cat)+`<div class="outs" data-cat="${c.cat}"></div>`;
+  else if(c.fixed){const[f,v]=c.fixed();h+=`<div class="outs" style="margin-top:0"><div class="out wide"><span>${f}</span><b>${v}</b></div></div>`;}
+  else{
+    h+=`<div class="fields">${c.fields.map(f=>fieldHTML(p,f)).join('')}</div>`;
+    if(c.choice) h+=segHTML('choice',c.choice.opts,c.choice.opts[0][0]);
+    if(c.mast) h+=mastHTML();
+    if(c.outs.length) h+=`<div class="outs" aria-live="polite">${c.outs.map(o=>`<div class="out ${o.wide?'wide':''}"><span>${o.label}</span><b data-o="${o.k}">—</b></div>`).join('')}</div>`;
+    h+=`<p class="msg" role="alert"></p><p class="note"></p>`;
+  }
+  el.innerHTML=h;
+  if(c.calc){
+    c.run=()=>{ const v={}; let bad='',blank=false;
+      c.fields.forEach(f=>{const n=num($(`[data-k="${f.k}"]`,el).value);v[f.k]=n;if(n===null){if(!f.opt)blank=true;}else if(isNaN(n)&&!bad)bad=`${f.label} is not a number.`;});
+      let r=null; if(!bad&&!blank) try{r=c.calc(v,c.choice&&$('.seg [aria-pressed=true]',el).dataset.v);}catch(e){if(typeof e!=='string')throw e;bad=e;}
+      $('.msg',el).textContent=bad; $('.note',el).textContent=r?.note||'';
+      c.outs.forEach(o=>setText($(`[data-o="${o.k}"]`,el),r?r[o.k]:'—'));
+      if(c.mast) drawMast(el,r&&r.mast); };
+    el.addEventListener('input',c.run); el.addEventListener('change',c.run);
+  }
+  return el;
+}
+function mastHTML(){
+  const y={a3:44,a2:100,a1:156};
+  return `<div class="mast"><svg viewBox="0 0 86 210" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M43 14V194M20 194H66" stroke="var(--ink2)" stroke-width="3" stroke-linecap="round"/>${Object.entries(y).map(([k,v])=>`<rect class="gh" x="18" y="${v-7}" width="50" height="14" rx="4"/><g class="el" data-el="${k}"><rect x="18" y="${v-7}" width="50" height="14" rx="4"/></g>`).join('')}</svg>
+  <div class="ants" aria-live="polite">${[['a3','Upper A3'],['a2','Middle A2'],['a1','Lower A1']].map(([k,l])=>`<div class="out"><span>${l}</span><b data-h="${k}">—</b><span data-s="${k}">Enter the found angle</span></div>`).join('')}</div></div>`;
+}
+function drawMast(el,m){
+  for(const k of['a3','a2','a1']){
+    setText($(`[data-h="${k}"]`,el),m?`${fix(m[k][0],2)} cm ${m.dir>0?'↓':m.dir<0?'↑':''}`.trim():'—');
+    $(`[data-s="${k}"]`,el).textContent=m?`${fix(m[k][1],2)} slots${m.dir>0?', move down':m.dir<0?', move up':''}`:'Enter the found angle';
+    $(`[data-el="${k}"]`,el).style.transform=`translateY(${m?m.dir*Math.min(24,m[k][0]*.8):0}px)`;
+  }
+}
+
+/* ══════════ CATEGORY LIMITS (one choice drives all three places) ══════════ */
+const CATS=[['cat1','CAT I'],['cat2','CAT II'],['cat3','CAT III']]; let cat='cat1';
+const CAT_ALARM={
+  llz:{cat1:['35 ft or 10.5 m or ±14.6 MKA','±15 MKA','±12 MKA'],cat2:['25 ft or 7.5 m or ±10.4 MKA','±11 MKA','±9 MKA'],cat3:['10 ft or 3 m or ±4.2 MKA','±8 MKA','±6 MKA']},
+  gp:{cat1:['7.5%','±45 MKA','±35 MKA'],cat2:['7.5%','±45 MKA','±35 MKA'],cat3:['4.0%','±24 MKA','±24 MKA']}};
+const llzData = {
+  cat1:[
+    {l:'Frequency',i:'108 – 111.975 MHz',a:'±0.002%',r:'NA'},
+    {l:'Coverage',i:'46.3 km (25 NM) within ±10°; 31.5 km (17 NM) within 10°–35°; 18.5 km (10 NM) outside ±35°',a:'NA',r:'May reduce to 33.3 km within ±10° sector'},
+    {l:'Course Width',i:'17%',a:'±15%',r:'SBO Power Adjustments'},
+    {l:'Center Line Deviation',i:'35 FT or 10.5 M',a:'±15 MKA',r:'NA'},
+    {l:'DDM & SDM',i:'20±2 & 40±2',a:'NA',r:'NA'},
+    {l:'90/150 Hz Frequency',i:'2.5%',a:'NA',r:'Recommended 1.5%'},
+    {l:'90/150 Hz Modulation',i:'20±2 & 20±2',a:'NA',r:'NA'},
+    {l:'90/150 Hz Phasing',i:'20°',a:'NA',r:'Phase Difference Limits'},
+    {l:'Zero Radiation Period',i:'10 Seconds',a:'NA',r:'Monitor Action Time'},
+    {l:'Field Strength',i:'≥90 µV/m (−107 dBW/m²) from 18.5 km to 60 m above threshold',a:'NA',r:'≥40 µV/m (−114 dBW/m²)'},
+    {l:'Course Structure',i:'To Point A: 0.031 (30 MKA); A→B: 0.031→0.015; B→C: 0.015',a:'NA',r:'NA'}
+  ],
+  cat2:[
+    {l:'Frequency',i:'108 – 111.975 MHz',a:'±0.002%',r:'NA'},
+    {l:'Coverage',i:'46.3 km (25 NM) within ±10°; 31.5 km (17 NM) within 10°–35°; 18.5 km (10 NM) outside ±35°',a:'NA',r:'May reduce to 33.3 km within ±10° sector'},
+    {l:'Course Width',i:'17%',a:'±15%',r:'SBO Power Adjustments'},
+    {l:'Center Line Deviation',i:'25 FT or 7.5 M',a:'±11 MKA',r:'NA'},
+    {l:'90/150 Hz Frequency',i:'1.5%',a:'NA',r:'Recommended 1.5%'},
+    {l:'90/150 Hz Modulation',i:'20±2 & 20±2',a:'NA',r:'NA'},
+    {l:'90/150 Hz Phasing',i:'20°',a:'NA',r:'Phase Difference Limits'},
+    {l:'Zero Radiation Period',i:'05 Seconds',a:'NA',r:'Monitor Action Time'},
+    {l:'Field Strength',i:'≥100 µV/m at 18.5 km → ≥200 µV/m at 15 m above threshold',a:'NA',r:'NA'},
+    {l:'Course Structure',i:'To A: 0.031; A→B: 0.031→0.005; B to datum: 0.005',a:'NA',r:'NA'}
+  ],
+  cat3:[
+    {l:'Frequency',i:'108 – 111.975 MHz',a:'±0.002%',r:'NA'},
+    {l:'Coverage',i:'46.3 km (25 NM) within ±10°; 31.5 km (17 NM) within 10°–35°; 18.5 km (10 NM) outside ±35°',a:'NA',r:'NA'},
+    {l:'Course Width',i:'10%',a:'±10%',r:'SBO Power Adjustments'},
+    {l:'Center Line Deviation',i:'10 FT or 3 M',a:'±08 MKA',r:'Alarm at 20 FT or 6 M'},
+    {l:'90/150 Hz Frequency',i:'1%',a:'NA',r:'NA'},
+    {l:'90/150 Hz Modulation',i:'20±2 & 20±2',a:'NA',r:'NA'},
+    {l:'90/150 Hz Phasing',i:'20°',a:'NA',r:'Phase Difference Limits'},
+    {l:'Zero Radiation Period',i:'02 Seconds',a:'NA',r:'Monitor Action Time'},
+    {l:'Field Strength',i:'≥100 µV/m at 18.5 km → ≥200 µV/m at 6 m; ≥100 µV/m at 4 m height along runway',a:'NA',r:'NA'},
+    {l:'Course Structure',i:'Datum→D: 0.005; D→E: 0.005→0.010',a:'NA',r:'NA'}
+  ]
+};
+const gpData = {
+  cat1:[
+    {l:'Frequency',i:'328.6 – 335.4 MHz',a:'±0.002%',r:'NA'},
+    {l:'Coverage',i:'±8° azimuth to 18.5 km; 1.75θ down to 0.45θ (or 0.30θ)',a:'NA',r:'NA'},
+    {l:'Half Course Width',i:'0.36θ',a:'0.07θ to 0.14θ',r:'SBO Power Adjustments'},
+    {l:'Glide Angle',i:'7.5%',a:'±45 MKA',r:'Given at ±35 MKA'},
+    {l:'Angular Displacement Sensitivity',i:'25%',a:'NA',r:'NA'},
+    {l:'DDM & SDM',i:'40±2.5 & 80±5',a:'NA',r:'NA'},
+    {l:'90/150 Hz Frequency',i:'2.5%',a:'NA',r:'Recommended 1.5%'},
+    {l:'90/150 Hz Modulation',i:'25±2.5 & 55±2.5',a:'NA',r:'NA'},
+    {l:'90/150 Hz Phasing',i:'20°',a:'NA',r:'Phase Difference Limits'},
+    {l:'Zero Radiation Period',i:'10 Seconds',a:'NA',r:'Monitor Action Time'},
+    {l:'Field Strength',i:'≥400 µV/m (−95 dBW/m²)',a:'NA',r:'Down to 30 m (100 ft)'},
+    {l:'Course Structure',i:'Outer limit to Point C: 0.035',a:'NA',r:'NA'}
+  ],
+  cat2:[
+    {l:'Frequency',i:'328.6 – 335.4 MHz',a:'±0.002%',r:'NA'},
+    {l:'Coverage',i:'±8° azimuth to 18.5 km; 1.75θ down to 0.45θ',a:'NA',r:'NA'},
+    {l:'Half Course Width',i:'0.36θ',a:'0.12θ ±0.02θ below; 0.12θ +0.02/−0.05θ above',r:'SBO Power Adjustments'},
+    {l:'Glide Angle',i:'7.5%',a:'±45 MKA',r:'Given at ±35 MKA'},
+    {l:'Angular Displacement Sensitivity',i:'25%',a:'NA',r:'NA'},
+    {l:'DDM & SDM',i:'40±2.5 & 80±5',a:'NA',r:'NA'},
+    {l:'90/150 Hz Frequency',i:'1.5%',a:'NA',r:'NA'},
+    {l:'90/150 Hz Modulation',i:'25±2.5 & 55±2.5',a:'NA',r:'NA'},
+    {l:'90/150 Hz Phasing',i:'20°',a:'NA',r:'Phase Difference Limits'},
+    {l:'Zero Radiation Period',i:'05 Seconds',a:'NA',r:'Monitor Action Time'},
+    {l:'Field Strength',i:'≥400 µV/m',a:'NA',r:'Down to 15 m (50 ft)'},
+    {l:'Course Structure',i:'To A: 0.035; A→B: 0.035→0.023; B to datum: 0.023',a:'NA',r:'NA'}
+  ],
+  cat3:[
+    {l:'Frequency',i:'328.6 – 335.4 MHz',a:'±0.002%',r:'NA'},
+    {l:'Coverage',i:'±8° azimuth to 18.5 km; 1.75θ down to 0.45θ',a:'NA',r:'NA'},
+    {l:'Half Course Width',i:'0.36θ',a:'0.12θ ±0.02θ below; 0.12θ +0.02/−0.05θ above',r:'SBO Power Adjustments'},
+    {l:'Glide Angle',i:'4%',a:'±24 MKA',r:'Given at ±24 MKA'},
+    {l:'Angular Displacement Sensitivity',i:'25%',a:'NA',r:'NA'},
+    {l:'DDM & SDM',i:'40±2.5 & 80±5',a:'NA',r:'NA'},
+    {l:'90/150 Hz Frequency',i:'1.5%',a:'NA',r:'NA'},
+    {l:'90/150 Hz Modulation',i:'25±2.5 & 55±2.5',a:'NA',r:'NA'},
+    {l:'90/150 Hz Phasing',i:'20°',a:'NA',r:'Phase Difference Limits'},
+    {l:'Zero Radiation Period',i:'05 Seconds',a:'NA',r:'Monitor Action Time'},
+    {l:'Field Strength',i:'≥400 µV/m',a:'NA',r:'Down to 15 m (50 ft)'},
+    {l:'Course Structure',i:'To A: 0.035; A→B: 0.035→0.023; B to datum: 0.023',a:'NA',r:'NA'}
+  ]
+};
+let limSide='llz';
+function renderCat(){
+  $$('[data-seg="cat"]').forEach(s=>setSeg(s,cat));
+  $$('[data-cat]').forEach(d=>{const[i,a,q]=CAT_ALARM[d.dataset.cat][cat];d.innerHTML=`<div class="out wide"><span>ICAO, ${d.dataset.cat==='llz'?'centre line':'glide angle'}</span><b style="font-size:18px">${i}</b></div><div class="out"><span>Alarm</span><b>${a}</b></div><div class="out"><span>AAI</span><b>${q}</b></div>`;});
+  $('#limList').innerHTML=(limSide==='llz'?llzData:gpData)[cat].map(r=>`<div><h3>${r.l}</h3><p class="v">${r.i}</p>${r.a!=='NA'?`<p class="a">Alarm ${r.a}</p>`:''}${r.r!=='NA'?`<p class="r">${r.r}</p>`:''}</div>`).join('');
+}
+
+/* ══════════ LINKED CONVERTERS ══════════
+   Each field converts to and from one base value. Whichever you edit becomes the source;
+   the rest follow. to() returns null when a reference value is missing. */
+const LINKS={
+ llz:{title:'Localizer converter',chip:'Localizer',scene:'llz',
+  fields:[
+   {k:'dist',label:'Distance',unit:'m',signed:1,to:d=>K.llzDdmPerM*d,from:b=>b/K.llzDdmPerM,fmt:v=>fix(v,2)},
+   {k:'ddm',label:'DDM',unit:'%',signed:1,to:d=>d,from:b=>b,fmt:v=>fix(v,2)},
+   {k:'cur',label:'Current',unit:'µA',signed:1,to:c=>c/K.llzUaPerDdm,from:b=>b*K.llzUaPerDdm,fmt:v=>fix(v,2)},
+   {k:'ang',label:'Angle',unit:'°',signed:1,to:(a,r)=>r.L===null?null:Math.abs(a)<90?K.llzDdmPerM*r.L*Math.tan(rad(a)):NaN,from:(b,r)=>r.L===null?null:deg(Math.atan(b/K.llzDdmPerM/r.L)),fmt:v=>fix(v,3)}],
+  refs:[{k:'L',label:'Runway length + LLZ setback (links the angle)',unit:'m',ph:'3000',wide:1,ok:v=>v>0,err:'Runway length must be more than 0.'}],
+  missing:'Enter runway length + setback to link the angle.',
+  uA:b=>b*K.llzUaPerDdm,edge:15.5,
+  say:b=>Math.abs(b)<.005?'On the centre line.':b>0?'150 Hz side: right of centre line, seen from the approach.':'90 Hz side: left of centre line, seen from the approach.',
+  formula:['DDM % = 0.145 × distance (m)','Current (µA) = (150 / 15.5) × DDM %','Angle = tan⁻¹(distance / (runway length + setback))','Positive is the 150 Hz side, negative is the 90 Hz side.']},
+ gp:{title:'Glide path converter',chip:'Glide path',scene:'gp',
+  fields:[
+   {k:'ang',label:'Angle',unit:'°',to:(a,r)=>a>0&&a<90?K.gpDdmPerDeg*(r.aa-a):NaN,from:(b,r)=>r.aa-b/K.gpDdmPerDeg,fmt:v=>fix(v,3)},
+   {k:'ddm',label:'DDM',unit:'%',signed:1,to:d=>d,from:b=>b,fmt:v=>fix(v,2)},
+   {k:'cur',label:'Current',unit:'µA',signed:1,to:c=>c/K.gpUaPerDdm,from:b=>b*K.gpUaPerDdm,fmt:v=>fix(v,2)},
+   {k:'dist',label:'Distance (height)',unit:'m',signed:1,
+    to:(h,r)=>r.R===null?null:K.gpDdmPerDeg*(r.aa-deg(Math.atan(Math.tan(rad(r.aa))+h/r.R))),
+    from:(b,r)=>r.R===null?null:r.R*(Math.tan(rad(r.aa-b/K.gpDdmPerDeg))-Math.tan(rad(r.aa))),fmt:v=>fix(v,2)}],
+  refs:[{k:'aa',label:'Assigned angle',unit:'°',def:3,ok:v=>v>0&&v<90,err:'Assigned angle must be more than 0.',req:1},
+        {k:'R',label:'Distance from GP mast',unit:'m',ph:'300',ok:v=>v>0,err:'Distance from GP mast must be more than 0.'}],
+  missing:'Enter distance from GP mast to link the height above or below the path.',
+  uA:b=>b*K.gpUaPerDdm,edge:17.5,
+  say:b=>Math.abs(b)<.005?'On the glide path.':b>0?'150 Hz side: below the glide path.':'90 Hz side: above the glide path.',
+  formula:['DDM % = (8.75 / 0.36) × (assigned angle − angle)','Current (µA) = (75 / 8.75) × DDM %','Height = distance from GP mast × (tan(angle) − tan(assigned angle))','Positive DDM is below the path (150 Hz). Positive height is above it.']},
+ power:{title:'Power',chip:'Power',
+  fields:[
+   {k:'dbm',label:'Power in dBm',unit:'dBm',signed:1,wide:1,to:v=>v,from:b=>b,fmt:v=>fix(v,2)},
+   {k:'mw',label:'Milliwatts',unit:'mW',to:v=>v>0?10*Math.log10(v):NaN,from:b=>10**(b/10),fmt:small},
+   {k:'w',label:'Watts',unit:'W',to:v=>v>0?10*Math.log10(v*1000):NaN,from:b=>10**(b/10)/1000,fmt:small}],
+  refs:[],formula:['Power (mW) = 10 ^ (dBm / 10)','Power (W) = mW / 1000']},
+ sector:{title:'GP sector width',chip:'Sector width',start:['aa','3'],
+  fields:[
+   {k:'aa',label:'Commissioned angle',unit:'°',to:v=>v>0?v:NaN,from:b=>b,fmt:v=>fix(v,2)},
+   {k:'w',label:'Sector width',unit:'°',to:v=>v>0?v/K.gpSector:NaN,from:b=>b*K.gpSector,fmt:v=>fix(v,2)}],
+  refs:[],formula:['Sector width = 0.24 × commissioned angle']},
+};
+const SCENES={
+ llz:{svg:`<path class="w90" d="M180 20L60 168H180Z"/><path class="w150" d="M180 20L300 168H180Z"/><rect class="strip" x="173" y="44" width="14" height="124" rx="2"/><path class="path" d="M180 20V190"/>
+   <path class="gnd" d="M166 18H194"/><text class="dim" x="202" y="22">Localizer</text><path class="tickm" d="M30 168H330M60 162v12M120 162v12M240 162v12M300 162v12"/>
+   <text class="dim" text-anchor="middle" x="60" y="190">150 µA</text><text class="dim" text-anchor="middle" x="300" y="190">150 µA</text><text class="t90" text-anchor="middle" x="62" y="96">90 Hz</text><text class="t150" text-anchor="middle" x="298" y="96">150 Hz</text>`,
+   pos:u=>[180+u/150*120,168],inv:p=>(p.x-180)/120*150},
+ gp:{svg:`<path class="w90" d="M50 172L300 98V40Z"/><path class="w150" d="M50 172L300 98V156Z"/><path class="path" d="M50 172L336 87"/><path class="gnd" d="M20 172H340M50 172V128"/>
+   <text class="dim" x="24" y="120">GP mast</text><path class="tickm" d="M300 30V166M294 40h12M294 69h12M294 127h12M294 156h12"/><text class="dim" x="311" y="44">150 µA</text><text class="dim" x="311" y="160">150 µA</text>
+   <text class="t90" x="180" y="60" text-anchor="middle">90 Hz</text><text class="t150" x="236" y="190" text-anchor="middle">150 Hz</text>`,
+   pos:u=>[300,98+u/150*58],inv:p=>(p.y-98)/58*150}};
+
+const linkers={};
+function buildLink(id){
+  const c=LINKS[id],p='link-'+id,el=document.createElement('article'); el.className='card link'; el.id=p; calcById[p]=c;
+  el.innerHTML=head(c.title,p)+(c.scene?`<div class="scene"><svg viewBox="0 0 360 200">${SCENES[c.scene].svg}<g class="mk" tabindex="0" role="slider" aria-label="${c.title}: current in microamps" aria-valuemin="-200" aria-valuemax="200" aria-valuenow="0"><circle class="hit" r="30"/><circle class="halo" r="17"/><circle class="dot" r="9"/></g></svg></div>
+    <div class="state"><p aria-live="polite"></p><button type="button" class="btn" data-flip>Switch side</button></div>`:'')
+   +`<div class="fields">${c.fields.map(f=>fieldHTML(p,f)).join('')}</div>`
+   +(c.refs.length?`<div class="refs"><div class="fields">${c.refs.map(f=>fieldHTML(p,f)).join('')}</div></div>`:'')+`<p class="msg" role="alert"></p><p class="note"></p>`;
+  const inp=k=>$(`[data-k="${k}"]`,el), byK=Object.fromEntries(c.fields.map(f=>[f.k,f])), mk=$('.mk',el);
+  let src=null,base=null;
+  function refs(){const r={};let err='';c.refs.forEach(f=>{const v=num(inp(f.k).value);r[f.k]=v;if(v!==null&&!f.ok(v)){r[f.k]=null;err=err||f.err;}if(f.req&&r[f.k]===null)err=err||`Enter the ${f.label.toLowerCase()}.`;});return[r,err];}
+  function run(){
+    const[r,refErr]=refs(); let msg=refErr,note=''; base=null;
+    const v=src?num(inp(src).value):null;
+    const blocked=c.refs.some(f=>f.req&&r[f.k]===null);
+    if(v!==null&&!blocked){ const b=isNaN(v)?NaN:byK[src].to(v,r);
+      if(b===null) msg=msg||c.missing; else if(!isFinite(b)) msg=`Check the ${byK[src].label.toLowerCase()} value.`; else base=b; }
+    c.fields.forEach(f=>{ const i=inp(f.k),box=i.closest('.field'); box.classList.toggle('src',f.k===src&&v!==null);
+      if(f.k===src) return; let t='';
+      if(base!==null){const o=f.from(base,r); if(o===null) note=c.missing; else t=f.fmt(o);}
+      if(i.value!==t){i.value=t; if(!still&&t&&!mk?.classList.contains('drag')) i.animate([{opacity:.2,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});} });
+    if(base!==null&&c.edge&&Math.abs(base)>c.edge+.005) note=`Past the sector edge (${c.edge}% DDM, 150 µA), so the straight-line conversion may not hold. `+note;
+    $('.msg',el).textContent=msg; $('.note',el).textContent=note;
+    if(c.scene){ const u=base===null?0:c.uA(base), [x,y]=SCENES[c.scene].pos(Math.max(-185,Math.min(185,u)));
+      mk.style.transform=`translate(${x}px,${y}px)`; mk.setAttribute('aria-valuenow',Math.round(u));
+      const sc=$('.scene',el); sc.classList.toggle('side150',base>.005); sc.classList.toggle('side90',base<-.005);
+      $('.state p',el).textContent=base===null?'Type in any box, or drag the marker. The others follow.':c.say(base); $('[data-flip]',el).disabled=base===null; }
+  }
+  function set(k,t){src=k;inp(k).value=t;run();}
+  el.addEventListener('input',e=>{const k=e.target.dataset.k; if(byK[k]) src=k; run();});
+  if(c.scene){
+    $('[data-flip]',el).onclick=()=>{ if(base===null)return; const f=byK[src],i=inp(src);
+      if(f.signed&&src!=='dist'||id==='llz'){flipSign(i);run();} else set(src,f.fmt(f.from(-base,refs()[0]))); };
+    const svg=$('svg',el), at=e=>{const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return Math.max(-185,Math.min(185,SCENES[c.scene].inv(q)));};
+    let on=false;
+    mk.addEventListener('pointerdown',e=>{on=true;mk.setPointerCapture(e.pointerId);mk.classList.add('drag');e.preventDefault();mk.focus({preventScroll:true});});
+    mk.addEventListener('pointermove',e=>{if(on)set('cur',fix(at(e),0));});
+    ['pointerup','pointercancel'].forEach(t=>mk.addEventListener(t,()=>{on=false;mk.classList.remove('drag');}));
+    mk.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowDown:id==='gp'?1:-1,ArrowLeft:-1,ArrowUp:id==='gp'?-1:1}[e.key];if(!d)return;e.preventDefault();
+      const u=(base===null?0:c.uA(base))+d*(e.shiftKey?10:1);set('cur',fix(Math.max(-185,Math.min(185,u)),0));});
+  }
+  linkers[id]={run,reset(){src=null;$$('input',el).forEach(i=>i.value=i.dataset.def);if(c.start)set(...c.start);else run();}};
+  if(c.start) set(...c.start); else run();
+  return el;
+}
+function flipSign(i){const s=i.value.trim().replace(/[−–]/g,'-');i.value=s.startsWith('-')?s.slice(1):'-'+s;}
+
+/* ══════════ BUILD PAGES ══════════ */
+const TABS=['llz','gp','general','limits'];
+function chipsFor(list){return `<div class="chips">${list.map(([id,t],i)=>`<button type="button" data-go="${id}" class="${i?'':'on'}">${t}</button>`).join('')}</div>`;}
+const acts=`<div class="acts"><button type="button" class="btn" data-reset>Clear this tab</button><button type="button" class="btn" data-print>Print</button></div>`;
+function build(){
+  for(const t of['llz','gp']){ const cs=CALCS.filter(c=>c.tab===t),s=$('#'+t);
+    s.innerHTML=chipsFor(cs.map(c=>[t+'-'+c.id,c.chip]))+'<div class="grid"></div>'+acts; cs.forEach(c=>$('.grid',s).append(buildCalc(c))); }
+  const g=$('#general'),ids=Object.keys(LINKS); g.innerHTML=chipsFor(ids.map(i=>['link-'+i,LINKS[i].chip]))+'<div class="grid"></div>'+acts; ids.forEach(i=>$('.grid',g).append(buildLink(i)));
+  $('#limits').innerHTML=`<div class="sticky ctl">${segHTML('side',[['llz','Localizer'],['gp','Glide path']],'llz')}${segHTML('cat',CATS,cat)}</div><div class="lim" id="limList"></div><div class="acts"><button type="button" class="btn" data-print>Print</button></div>`;
+  renderCat();
+}
+let cur=-1;
+function openTab(name){
+  const i=TABS.indexOf(name); if(i===cur) return scrollTo({top:0});
+  $$('.tab').forEach(t=>{t.hidden=t.id!==name;t.classList.remove('in');});
+  const el=$('#'+name); el.style.setProperty('--dir',i>cur?1:-1); void el.offsetWidth; el.classList.add('in');
+  $$('#nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===name));
+  $('#nav').style.setProperty('--i',i); cur=i; scrollTo({top:0,behavior:'instant'}); spy();
+}
+/* Highlight the chip for the card in view */
+let tick=false,hold=0;
+function spy(){ tick=false; const t=$('.tab:not([hidden])'),ch=t&&$('.chips',t); if(!ch||Date.now()<hold) return;
+  let best=null; $$('.card',t).forEach(c=>{const y=c.getBoundingClientRect().top;if(y<190&&(!best||y>best.getBoundingClientRect().top+4)) best=c;}); best=best||$('.card',t); markChip(ch,best.id); }
+function markChip(ch,id){ $$('button',ch).forEach(b=>{const on=b.dataset.go===id; if(on&&!b.classList.contains('on')) ch.scrollTo({left:b.offsetLeft-ch.clientWidth/2+b.clientWidth/2,behavior:still?'auto':'smooth'}); b.classList.toggle('on',on);}); }
+addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(spy);}},{passive:true});
+
+/* ══════════ SHEETS AND THEMES ══════════ */
+const sheet=$('#sheet');
+function openSheet(title,html){sheet.innerHTML=`<h2 id="sheetTitle">${title}</h2>${html}<button type="button" class="btn main" data-close>Close</button>`;sheet.showModal();}
+sheet.addEventListener('click',e=>{ if(e.target===sheet||e.target.closest('[data-close]')) return sheet.close();
+  const t=e.target.closest('[data-theme-id]'),d=e.target.closest('[data-dev]');
+  if(t) setTheme(t.dataset.themeId,e);
+  if(d){activeDevice=d.dataset.dev;$('#devName').textContent=cfg().name;CALCS.forEach(c=>c.run&&c.run());sheet.close();} });
+$('#themeBtn').onclick=()=>openSheet('Colour theme',`<div class="opts">${Object.entries(THEMES).map(([k,[n,s]])=>`<button type="button" class="opt" data-theme-id="${k}" aria-pressed="${k===document.documentElement.dataset.theme}"><span class="sw" data-theme="${k}"></span><span>${n}<small>${s}</small></span></button>`).join('')}</div>`);
+$('#devBtn').onclick=()=>openSheet('Equipment',`<div class="opts">${Object.entries(DEVICES).map(([k,d])=>`<button type="button" class="opt" data-dev="${k}" aria-pressed="${k===activeDevice}" ${d.available?'':'disabled'}><span>${d.name}<small>${d.available?d.info:d.info+'. Coming soon'}</small></span></button>`).join('')}</div><p class="note" style="margin:0 0 14px">General and Limits work the same for every device.</p>`);
+function applyTheme(id){ document.documentElement.dataset.theme=id; $('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--base').trim();
+  $$('[data-theme-id]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.themeId===id)); }
+function setTheme(id,e){ try{localStorage.setItem('ils-theme',id);}catch{}
+  const r=document.documentElement.style; r.setProperty('--vx',(e.clientX||innerWidth/2)+'px'); r.setProperty('--vy',(e.clientY||innerHeight)+'px');
+  if(document.startViewTransition&&!still) document.startViewTransition(()=>applyTheme(id)); else applyTheme(id); }
+
+/* ══════════ EVENTS ══════════ */
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openTab(b.dataset.tab);});
+$('main').addEventListener('click',e=>{
+  const q=s=>e.target.closest(s); let b;
+  if(b=q('[data-pm]')){const i=$('input',b.parentNode);flipSign(i);i.dispatchEvent(new Event('input',{bubbles:true}));if(num(i.value)===null)i.focus();}
+  else if(b=q('[data-fx]')){const c=calcById[b.dataset.fx];openSheet(c.title,c.formula.map(f=>`<p class="fm">${f}</p>`).join('')+'<div style="height:8px"></div>');}
+  else if(b=q('[data-go]')){hold=Date.now()+700;markChip(b.parentNode,b.dataset.go);$('#'+b.dataset.go).scrollIntoView({behavior:still?'auto':'smooth'});}
+  else if(b=q('.seg button')){const s=b.parentNode;
+    if(s.dataset.seg==='cat'){cat=b.dataset.v;renderCat();}
+    else if(s.dataset.seg==='side'){limSide=b.dataset.v;setSeg(s,limSide);renderCat();}
+    else{setSeg(s,b.dataset.v);s.dispatchEvent(new Event('change',{bubbles:true}));}}
+  else if(q('[data-print]')) print();
+  else if(b=q('[data-reset]')){const t=q('.tab');
+    if(t.id==='general') Object.values(linkers).forEach(l=>l.reset());
+    else{$$('input',t).forEach(i=>i.value=i.dataset.def);CALCS.forEach(c=>c.tab===t.id&&c.run&&c.run());}
+    scrollTo({top:0,behavior:still?'auto':'smooth'});}
+});
+$('main').addEventListener('focusin',e=>{if(e.target.matches('input'))e.target.select();});
+$('main').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input'))e.target.blur();});
+$('#loginForm').addEventListener('submit',e=>{e.preventDefault();
+  if($('#username').value===LOGIN.user&&$('#password').value===LOGIN.pass){document.activeElement?.blur();$('#login').hidden=true;$('#app').hidden=false;openTab('llz');}
+  else $('#loginMsg').textContent='Username or password is wrong. Try again.';});
+
+/* Runway seen from the approach, lights running in towards the threshold */
+$('#approach').innerHTML=`<defs><linearGradient id="g90" x1="0" y1="0" x2="0" y2="1"><stop class="s90" stop-opacity=".75"/><stop offset="1" class="s90" stop-opacity=".04"/></linearGradient><linearGradient id="g150" x1="0" y1="0" x2="0" y2="1"><stop class="s150" stop-opacity=".75"/><stop offset="1" class="s150" stop-opacity=".04"/></linearGradient></defs>
+<path class="beam90" d="M180 62L20 250H180Z"/><path class="beam150" d="M180 62L340 250H180Z"/><path class="rwy" d="M173 66H187L222 150H138Z"/>
+${[0,1,2,3,4,5].map(i=>{const t=(i/5)**1.6,y=68+t*80,w=8+t*36,r=.8+t*1.5;return`<circle class="edge" cx="${180-w}" cy="${y}" r="${r}"/><circle class="edge" cx="${180+w}" cy="${y}" r="${r}"/>`;}).join('')}
+${[-36,-24,-12,0,12,24,36].map(x=>`<circle cx="${180+x}" cy="152" r="2.2" fill="#6df0a0"/>`).join('')}
+${[0,1,2,3].map(i=>`<circle cx="${98+i*9}" cy="132" r="2.6" fill="${i<2?'#fff':'#ff5a4d'}"/>`).join('')}
+${[0,1,2,3,4,5].map(i=>`<circle class="lt rabbit" cx="180" cy="${162+i*10+i*i*.6}" r="${2+i*.45}" style="animation-delay:${(5-i)*.09-1.8}s"/>`).join('')}`;
+
+let saved=null; try{saved=localStorage.getItem('ils-theme');}catch{}
+build();
+applyTheme(THEMES[saved]?saved:matchMedia('(prefers-color-scheme: light)').matches?'daylight':'dusk');
+</script>
+</body>
+</html>
